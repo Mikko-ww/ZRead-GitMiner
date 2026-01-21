@@ -1,7 +1,7 @@
 import type { ProjectRepository } from '../ports/RepositoryPort.js';
 import type { Logger } from '../../infra/logging/logger.js';
 import { writeFile, mkdir } from 'fs/promises';
-import { existsSync } from 'fs';
+import { existsSync, statSync } from 'fs';
 import { dirname, join, extname } from 'path';
 
 export interface ExportResult {
@@ -26,7 +26,21 @@ export class ExportProjectMarkdown {
 
     const project = await this.getProject(projectIdOrUrl);
 
-    const finalOutputPath = outputPath || this.generateDefaultFileName(project.githubUrl);
+    let finalOutputPath: string;
+    
+    if (outputPath) {
+      const isDirectory = this.isDirectoryPath(outputPath);
+      
+      if (isDirectory) {
+        await this.ensureDirectoryExists(join(outputPath, 'dummy.txt'));
+        const fileName = this.generateDefaultFileName(project.githubUrl);
+        finalOutputPath = this.resolveFilePath(join(outputPath, fileName));
+      } else {
+        finalOutputPath = outputPath;
+      }
+    } else {
+      finalOutputPath = this.generateDefaultFileName(project.githubUrl);
+    }
     
     await this.ensureDirectoryExists(finalOutputPath);
 
@@ -168,5 +182,22 @@ updated_at: ${project.updatedAt.toISOString()}
     }
 
     return `${base}_${counter}${ext}`;
+  }
+
+  private isDirectoryPath(outputPath: string): boolean {
+    if (outputPath.endsWith('/') || outputPath.endsWith('\\')) {
+      return true;
+    }
+    
+    if (existsSync(outputPath)) {
+      return statSync(outputPath).isDirectory();
+    }
+    
+    const ext = extname(outputPath);
+    if (ext === '' || ext === '.') {
+      return true;
+    }
+    
+    return false;
   }
 }
