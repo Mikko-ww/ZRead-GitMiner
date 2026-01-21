@@ -170,10 +170,108 @@ program
       } else {
         console.log('Preparing RAG artifacts for all projects...');
         await sdk.prepareAllRagArtifacts();
-        console.log('✓ s prepared for all projects');
+        console.log('✓ RAG artifacts prepared for all projects');
       }
     } catch (error) {
       console.error('✗ Failed to prepare RAG artifacts:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('export')
+  .description('Export project markdown to file')
+  .argument('<project-id-or-url>', 'Project ID or GitHub URL')
+  .option('-o, --output <path>', 'Output file path (default: auto-generated)')
+  .action(async (projectIdOrUrl: string, options) => {
+    const sdk = createSDK();
+    try {
+      console.log(`Exporting project: ${projectIdOrUrl}`);
+      const outputPath = await sdk.exportProject(projectIdOrUrl, options.output);
+      console.log(`✓ Exported to: ${outputPath}`);
+    } catch (error) {
+      console.error('✗ Failed to export project:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('export-all')
+  .description('Export all projects to directory')
+  .option('-d, --output-dir <dir>', 'Output directory', './exports')
+  .action(async (options) => {
+    const sdk = createSDK();
+    try {
+      console.log(`Exporting all projects to: ${options.outputDir}`);
+      const results = await sdk.exportAllProjects(options.outputDir);
+      
+      const succeeded = results.filter(r => r.success).length;
+      const failed = results.filter(r => !r.success).length;
+      
+      console.log(`\n✓ Export completed:`);
+      console.log(`  - Succeeded: ${succeeded}`);
+      console.log(`  - Failed: ${failed}`);
+      
+      if (failed > 0) {
+        console.log('\nFailed exports:');
+        results.filter(r => !r.success).forEach(r => {
+          console.log(`  ✗ ${r.githubUrl}: ${r.error}`);
+        });
+      }
+    } catch (error) {
+      console.error('✗ Failed to export projects:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('export-batch')
+  .description('Export multiple projects to directory')
+  .option('-f, --file <path>', 'File with project IDs or URLs (one per line)')
+  .option('-d, --output-dir <dir>', 'Output directory', './exports')
+  .argument('[ids...]', 'Project IDs or URLs')
+  .action(async (ids: string[], options) => {
+    const sdk = createSDK();
+    try {
+      let projectIds = ids;
+      
+      if (options.file) {
+        const content = readFileSync(options.file, 'utf-8');
+        projectIds = content
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith('#'));
+      }
+      
+      if (projectIds.length === 0) {
+        console.error('✗ No project IDs provided');
+        process.exit(1);
+      }
+      
+      console.log(`Exporting ${projectIds.length} projects to: ${options.outputDir}`);
+      const results = await sdk.exportProjects(projectIds, options.outputDir);
+      
+      const succeeded = results.filter(r => r.success).length;
+      const failed = results.filter(r => !r.success).length;
+      
+      console.log(`\n✓ Export completed:`);
+      console.log(`  - Succeeded: ${succeeded}`);
+      console.log(`  - Failed: ${failed}`);
+      
+      if (failed > 0) {
+        console.log('\nFailed exports:');
+        results.filter(r => !r.success).forEach(r => {
+          console.log(`  ✗ ${r.githubUrl}: ${r.error}`);
+        });
+      }
+    } catch (error) {
+      console.error('✗ Failed to export projects:', (error as Error).message);
       process.exit(1);
     } finally {
       await sdk.close();

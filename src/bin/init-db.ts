@@ -56,7 +56,7 @@ async function initDatabase() {
     
     console.log('📝 Creating database tables...');
     
-    const migrationPath = join(__dirname, '../../drizzle/0000_mighty_darwin.sql');
+    const migrationPath = join(__dirname, '../infra/persistence/migrations/0001_init.sql');
     const migrationSQL = readFileSync(migrationPath, 'utf-8');
     
     const statements = migrationSQL

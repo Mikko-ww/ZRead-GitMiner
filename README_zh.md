@@ -49,7 +49,8 @@ src/
 - ✅ **任务队列**：使用 BullMQ + Redis 进行单个和批量处理
 - ✅ **RAG 准备**：分块并为向量嵌入准备数据
 - ✅ **查询 API**：检索和搜索存储的项目数据
-- ✅ **CLI**：8 个项目管理命令
+- ✅ **导出**：导出项目 Markdown 到文件（单个或批量）
+- ✅ **CLI**：11 个项目管理命令
 - ✅ **SDK**：功能完整的 TypeScript SDK
 - ✅ **低耦合**：具有清晰边界的模块化设计
 
@@ -98,7 +99,7 @@ npm run init-db
 
 ```env
 # 数据库
-DB_PATH=./data/zread-gitminer.db
+DB_PATH=./output/zread-gitminer.db
 DB_WAL=true
 
 # Redis
@@ -187,6 +188,15 @@ npm run cli job-status <作业ID>
 # 准备 RAG 工件
 npm run cli prepare-rag [项目ID]
 
+# 导出项目 Markdown
+npm run cli -- export <项目ID或URL> [--output <路径>]
+
+# 导出所有项目
+npm run cli -- export-all [--output-dir <目录>]
+
+# 导出多个项目
+npm run cli -- export-batch [ids...] [--file <路径>] [--output-dir <目录>]
+
 # 启动工作进程
 npm run worker
 ```
@@ -210,6 +220,12 @@ try {
   
   // 准备 RAG
   await sdk.prepareRagArtifacts(projectId);
+  
+  // 导出项目 Markdown
+  const outputPath = await sdk.exportProject(projectId, './exports/project.md');
+  
+  // 导出所有项目
+  const results = await sdk.exportAllProjects('./exports');
 } finally {
   await sdk.close();
 }

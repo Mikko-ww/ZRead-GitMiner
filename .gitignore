@@ -17,6 +17,12 @@ yarn-error.log*
 lerna-debug.log*
 .pnpm-debug.log*
 
+
+temp/
+output/
+export/
+storage/
+
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
@@ -124,6 +130,4 @@ out
 *.sublime-project
 *.sublime-workspace
 
-# Application data
-data/
-storage/
+

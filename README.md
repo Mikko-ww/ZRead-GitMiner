@@ -49,7 +49,8 @@ src/
 - ✅ **Task Queue**: Single and batch processing with BullMQ + Redis
 - ✅ **RAG Preparation**: Chunk and prepare data for vector embeddings
 - ✅ **Query API**: Retrieve and search stored project data
-- ✅ **CLI**: 8 commands for project management
+- ✅ **Export**: Export project markdown to files (single or batch)
+- ✅ **CLI**: 11 commands for project management
 - ✅ **SDK**: Full-featured TypeScript SDK
 - ✅ **Low Coupling**: Modular design with clear boundaries
 
@@ -98,7 +99,7 @@ Create a `.env` file in the project root:
 
 ```env
 # Database
-DB_PATH=./data/zread-gitminer.db
+DB_PATH=./output/zread-gitminer.db
 DB_WAL=true
 
 # Redis
@@ -167,7 +168,7 @@ npm run cli get <project-id-or-url>
 
 ```bash
 # Ingest a single project
-npm runt <github-url>
+npm run cli ingest <github-url>
 
 # Batch ingest from file
 npm run cli batch ./urls.txt
@@ -186,6 +187,15 @@ npm run cli job-status <job-id>
 
 # Prepare RAG artifacts
 npm run cli prepare-rag [project-id]
+
+# Export project markdown
+npm run cli -- export <project-id-or-url> [--output <path>]
+
+# Export all projects
+npm run cli -- export-all [--output-dir <dir>]
+
+# Export multiple projects
+npm run cli -- export-batch [ids...] [--file <path>] [--output-dir <dir>]
 
 # Start worker process
 npm run worker
@@ -210,6 +220,12 @@ try {
   
   // Prepare for RAG
   await sdk.prepareRagArtifacts(projectId);
+  
+  // Export project markdown
+  const outputPath = await sdk.exportProject(projectId, './exports/project.md');
+  
+  // Export all projects
+  const results = await sdk.exportAllProjects('./exports');
 } finally {
   await sdk.close();
 }

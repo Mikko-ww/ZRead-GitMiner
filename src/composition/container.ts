@@ -12,6 +12,7 @@ import { BullMQAdapter } from '../infra/queue/bullmq/BullMQAdapter.js';
 import { Worker } from '../infra/queue/bullmq/Worker.js';
 import { IngestProjectOverview } from '../core/usecases/IngestProjectOverview.js';
 import { PrepareRagArtifacts } from '../core/usecases/PrepareRagArtifacts.js';
+import { ExportProjectMarkdown } from '../core/usecases/ExportProjectMarkdown.js';
 import type { Config } from '../config/index.js';
 import type { Logger } from '../infra/logging/logger.js';
 
@@ -28,6 +29,7 @@ export interface Container {
   queue: BullMQAdapter;
   ingestUseCase: IngestProjectOverview;
   prepareRagUseCase: PrepareRagArtifacts;
+  exportUseCase: ExportProjectMarkdown;
   worker: Worker;
 }
 
@@ -75,6 +77,11 @@ export function createContainer(): Container {
     logger
   );
 
+  const exportUseCase = new ExportProjectMarkdown(
+    projectRepository,
+    logger
+  );
+
   const worker = new Worker(config, logger, {
     scrapeAndPersist: async (githubUrl: string) => {
       return await ingestUseCase.execute(githubUrl);
@@ -94,6 +101,7 @@ export function createContainer(): Container {
     queue,
     ingestUseCase,
     prepareRagUseCase,
+    exportUseCase,
     worker,
   };
 }

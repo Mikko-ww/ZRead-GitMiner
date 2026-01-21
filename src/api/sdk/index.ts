@@ -4,6 +4,7 @@ import type { ProjectOverview } from '../../core/entities/ProjectOverview.js';
 import type { JobStatus } from '../../core/entities/ScrapingJob.js';
 import type { ListOptions } from '../../core/ports/RepositoryPort.js';
 import type { VectorSearchResult } from '../../core/ports/VectorIndexPort.js';
+import type { ExportResult } from '../../core/usecases/ExportProjectMarkdown.js';
 
 export class ZReadGitMinerSDK {
   private container: Container;
@@ -57,6 +58,24 @@ export class ZReadGitMinerSDK {
 
   async prepareAllRagArtifacts(): Promise<void> {
     return await this.container.prepareRagUseCase.executeForAll();
+  }
+
+  async exportProject(
+    projectIdOrUrl: string,
+    outputPath?: string
+  ): Promise<string> {
+    return await this.container.exportUseCase.exportSingle(projectIdOrUrl, outputPath);
+  }
+
+  async exportProjects(
+    projectIds: string[],
+    outputDir: string
+  ): Promise<ExportResult[]> {
+    return await this.container.exportUseCase.exportBatch(projectIds, outputDir);
+  }
+
+  async exportAllProjects(outputDir: string): Promise<ExportResult[]> {
+    return await this.container.exportUseCase.exportAll(outputDir);
   }
 
   async startWorker(): Promise<void> {

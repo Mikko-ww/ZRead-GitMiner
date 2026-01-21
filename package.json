@@ -34,7 +34,8 @@
   },
   "homepage": "https://github.com/yourusername/zread-gitminer#readme",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && npm run copy-migrations",
+    "copy-migrations": "mkdir -p dist/infra/persistence/migrations && cp src/infra/persistence/migrations/*.sql dist/infra/persistence/migrations/",
     "dev": "tsx watch src/index.ts",
     "cli": "node dist/bin/cli.js",
     "worker": "node dist/bin/worker.js",

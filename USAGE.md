@@ -106,7 +106,7 @@ Create a `.env` file in the project root:
 
 ```env
 # Database Configuration
-DB_PATH=./data/zread-gitminer.db    # SQLite database path
+DB_PATH=./output/zread-gitminer.db    # SQLite database path
 DB_WAL=true                          # Enable Write-Ahead Logging
 
 # Redis Configuration
@@ -137,7 +137,7 @@ LOG_LEVEL=info                       # Log level (debug, info, warn, error)
 
 | Option | Description | Default | Recommended |
 |--------|-------------|---------|-------------|
-| `DB_PATH` | SQLite database file location | `./data/zread-gitminer.db` | Use absolute path in production |
+| `DB_PATH` | SQLite database file location | `./output/zread-gitminer.db` | Use absolute path in production |
 | `DB_WAL` | Enable WAL mode for better concurrency | `true` | Keep enabled |
 | `REDIS_HOST` | Redis server hostname | `localhost` | Use Redis cluster in production |
 | `SCRAPER_TIMEOUT` | Max time to wait for page load | `30000` | Increase for slow networks |
@@ -386,6 +386,95 @@ npm run worker
 Worker started, processing jobs...
 [INFO] Processing job: job_abc123
 [INFO] Job completed: job_abc123
+```
+
+#### 9. Export Project Markdown
+
+Export a single project's markdown to a file:
+
+```bash
+npm run cli -- export <project-id-or-url> [--output <path>]
+
+# Examples
+npm run cli -- export proj_abc123xyz
+npm run cli -- export https://github.com/facebook/react --output ./react.md
+```
+
+**Output:**
+```
+Exporting project: https://github.com/facebook/react
+✓ Exported to: facebook-react.md
+```
+
+**File Format:**
+```markdown
+---
+title: React
+github_url: https://github.com/facebook/react
+zread_url: https://zread.ai/facebook/react
+scraped_at: 2024-01-15T10:30:00.000Z
+updated_at: 2024-01-15T10:30:00.000Z
+---
+
+# React
+
+[Project markdown content...]
+```
+
+#### 10. Export All Projects
+
+Export all projects to a directory:
+
+```bash
+npm run cli -- export-all [--output-dir <dir>]
+
+# Examples
+npm run cli -- export-all
+npm run cli -- export-all --output-dir ./my-exports
+```
+
+**Output:**
+```
+Exporting all projects to: ./exports
+
+✓ Export completed:
+  - Succeeded: 10
+  - Failed: 0
+```
+
+#### 11. Export Multiple Projects
+
+Export specific projects in batch:
+
+```bash
+npm run cli -- export-batch [ids...] [--file <path>] [--output-dir <dir>]
+
+# Examples - by IDs
+npm run cli -- export-batch proj_abc123 proj_def456 --output-dir ./exports
+
+# Example - from file
+npm run cli -- export-batch --file ./project-ids.txt --output-dir ./exports
+```
+
+**File Format (`project-ids.txt`):**
+```
+proj_abc123xyz
+https://github.com/facebook/react
+proj_def456uvw
+# Comments are supported
+https://github.com/vuejs/vue
+```
+
+**Output:**
+```
+Exporting 4 projects to: ./exports
+
+✓ Export completed:
+  - Succeeded: 3
+  - Failed: 1
+
+Failed exports:
+  ✗ proj_invalid: Project not found
 ```
 
 ---

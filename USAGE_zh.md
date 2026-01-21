@@ -106,7 +106,7 @@ docker run -d -p 6379:6379 redis:alpine
 
 ```env
 # 数据库配置
-DB_PATH=./data/zread-gitminer.db    # SQLite 数据库路径
+DB_PATH=./output/zread-gitminer.db    # SQLite 数据库路径
 DB_WAL=true                          # 启用预写日志
 
 # Redis 配置
@@ -137,7 +137,7 @@ LOG_LEVEL=info                       # 日志级别（debug, info, warn, error�
 
 | 选项 | 描述 | 默认值 | 推荐值 |
 |------|------|--------|--------|
-| `DB_PATH` | SQLite 数据库文件位置 | `./data/zread-gitminer.db` | 生产环境使用绝对路径 |
+| `DB_PATH` | SQLite 数据库文件位置 | `./output/zread-gitminer.db` | 生产环境使用绝对路径 |
 | `DB_WAL` | 启用 WAL 模式以提高并发性 | `true` | 保持启用 |
 | `REDIS_HOST` | Redis 服务器主机名 | `localhost` | 生产环境使用 Redis 集群 |
 | `SCRAPER_TIMEOUT` | 等待页面加载的最长时间 | `30000` | 慢速网络可增加 |
@@ -387,6 +387,95 @@ npm run worker
 Worker started, processing jobs...
 [INFO] Processing job: job_abc123
 [INFO] Job completed: job_abc123
+```
+
+#### 9. 导出项目 Markdown
+
+将单个项目的 markdown 导出到文件：
+
+```bash
+npm run cli -- export <项目ID或URL> [--output <路径>]
+
+# 示例
+npm run cli -- export proj_abc123xyz
+npm run cli -- export https://github.com/facebook/react --output ./react.md
+```
+
+**输出：**
+```
+Exporting project: https://github.com/facebook/react
+✓ Exported to: facebook-react.md
+```
+
+**文件格式：**
+```markdown
+---
+title: React
+github_url: https://github.com/facebook/react
+zread_url: https://zread.ai/facebook/react
+scraped_at: 2024-01-15T10:30:00.000Z
+updated_at: 2024-01-15T10:30:00.000Z
+---
+
+# React
+
+[项目 markdown 内容...]
+```
+
+#### 10. 导出所有项目
+
+将所有项目导出到目录：
+
+```bash
+npm run cli -- export-all [--output-dir <目录>]
+
+# 示例
+npm run cli -- export-all
+npm run cli -- export-all --output-dir ./my-exports
+```
+
+**输出：**
+```
+Exporting all projects to: ./exports
+
+✓ Export completed:
+  - Succeeded: 10
+  - Failed: 0
+```
+
+#### 11. 批量导出多个项目
+
+批量导出指定项目：
+
+```bash
+npm run cli -- export-batch [ids...] [--file <路径>] [--output-dir <目录>]
+
+# 示例 - 通过 ID
+npm run cli -- export-batch proj_abc123 proj_def456 --output-dir ./exports
+
+# 示例 - 从文件
+npm run cli -- export-batch --file ./project-ids.txt --output-dir ./exports
+```
+
+**文件格式 (`project-ids.txt`)：**
+```
+proj_abc123xyz
+https://github.com/facebook/react
+proj_def456uvw
+# 支持注释
+https://github.com/vuejs/vue
+```
+
+**输出：**
+```
+Exporting 4 projects to: ./exports
+
+✓ Export completed:
+  - Succeeded: 3
+  - Failed: 1
+
+Failed exports:
+  ✗ proj_invalid: Project not found
 ```
 
 ---

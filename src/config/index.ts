@@ -5,7 +5,7 @@ loadEnv();
 
 const configSchema = z.object({
   database: z.object({
-    path: z.string().default('./data/zread-gitminer.db'),
+    path: z.string().default('./output/zread-gitminer.db'),
     enableWAL: z.boolean().default(true),
   }),
   redis: z.object({
