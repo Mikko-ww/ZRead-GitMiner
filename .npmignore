@@ -1,0 +1,64 @@
+# Source files
+src/
+tsconfig.json
+
+# Tests
+**/*.test.ts
+**/*.test.js
+**/*.spec.ts
+**/*.spec.js
+src/tests/
+src/verify.ts
+
+# Development files
+.env
+.env.example
+.env.*
+
+# Build artifacts
+*.tsbuildinfo
+
+# Documentation (keep only essential)
+PROJECT_STATUS.md
+PROJECT_COMPLETE.md
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependencies
+node_modules/
+
+# Database
+data/
+*.db
+*.sqlite
+
+# Drizzle
+drizzle/
+
+# Misc
+coverage/
+.nyc_output/
+*.pid
+*.seed
+*.pid.lock

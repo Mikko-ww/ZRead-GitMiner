@@ -1,0 +1,90 @@
+{
+  "usableSessionsCount": 2,
+  "retiredSessionsCount": 0,
+  "sessions": [
+    {
+      "id": "session_9YySY6jsy4",
+      "cookieJar": {
+        "version": "tough-cookie@6.0.0",
+        "storeType": "MemoryCookieStore",
+        "rejectPublicSuffixes": true,
+        "enableLooseMode": false,
+        "allowSpecialUseDomain": true,
+        "prefixSecurity": "silent",
+        "cookies": []
+      },
+      "userData": {},
+      "maxErrorScore": 3,
+      "errorScoreDecrement": 0.5,
+      "expiresAt": "2026-01-21T08:28:16.695Z",
+      "createdAt": "2026-01-21T07:38:16.695Z",
+      "usageCount": 0,
+      "maxUsageCount": 50,
+      "errorScore": 0
+    },
+    {
+      "id": "session_mWWNeEbOte",
+      "cookieJar": {
+        "version": "tough-cookie@6.0.0",
+        "storeType": "MemoryCookieStore",
+        "rejectPublicSuffixes": true,
+        "enableLooseMode": false,
+        "allowSpecialUseDomain": true,
+        "prefixSecurity": "silent",
+        "cookies": [
+          {
+            "key": "_ga_SVNXEBVKEK",
+            "value": "GS2.1.s1768981098$o1$g0$t1768981098$j60$l0$h0",
+            "expires": "2027-02-25T07:38:18.552Z",
+            "domain": "zread.ai",
+            "path": "/",
+            "hostOnly": false,
+            "creation": "2026-01-21T07:38:20.513Z",
+            "lastAccessed": "2026-01-21T07:38:20.513Z"
+          },
+          {
+            "key": "_ga",
+            "value": "GA1.1.1504168816.1768981099",
+            "expires": "2027-02-25T07:38:18.552Z",
+            "domain": "zread.ai",
+            "path": "/",
+            "hostOnly": false,
+            "creation": "2026-01-21T07:38:20.513Z",
+            "lastAccessed": "2026-01-21T07:38:20.513Z"
+          },
+          {
+            "key": "cf_clearance",
+            "value": "k_QKHs4Xpb08jhKoU9VMtpH3xUEZeulimFRPBiv1ZpU-1768981101-1.2.1.1-TxiT1v6rgM3tiAVMTAoNoV6f5cAHDj7brN48PzMiCTn1Zcf7QUGINfnN96KjDTChFSKSgl_rxL7bbBmClSzOxkKa6HYSTkDmppSFx1e_p4U72E4KqX_GJuEpsodm9NwYY0nk03.dx.5doCSoAKPnmFd_zvZbE1XV5X78PpwBSJAewKkJWfxN9IAdQH.w2XUiqXxSkOWUh6vv5Vs1TsC.eP9HbBxfOr8uMLEr3WDd6VA",
+            "expires": "2027-01-21T07:38:18.556Z",
+            "domain": "zread.ai",
+            "path": "/",
+            "secure": true,
+            "httpOnly": true,
+            "hostOnly": false,
+            "creation": "2026-01-21T07:38:20.513Z",
+            "lastAccessed": "2026-01-21T07:38:20.513Z"
+          },
+          {
+            "key": "visitor_id",
+            "value": "290534e1-f69c-11f0-9f50-f28f1b7a2358",
+            "expires": "2027-01-21T07:38:19.641Z",
+            "domain": "zread.ai",
+            "path": "/",
+            "httpOnly": true,
+            "hostOnly": true,
+            "creation": "2026-01-21T07:38:20.513Z",
+            "lastAccessed": "2026-01-21T07:38:20.513Z"
+          }
+        ]
+      },
+      "userData": {},
+      "maxErrorScore": 3,
+      "errorScoreDecrement": 0.5,
+      "expiresAt": "2026-01-21T08:28:16.697Z",
+      "createdAt": "2026-01-21T07:38:16.697Z",
+      "usageCount": 1,
+      "maxUsageCount": 50,
+      "errorScore": 0
+    }
+  ]
+}

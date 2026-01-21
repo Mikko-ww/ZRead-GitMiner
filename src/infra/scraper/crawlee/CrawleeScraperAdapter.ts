@@ -1,0 +1,114 @@
+import { PlaywrightCrawler } from 'crawlee';
+import type { ScraperPort, ScrapedData } from '../../../core/ports/ScraperPort.js';
+import { buildZreadUrl } from '../../../platforms/zread/selectors.js';
+import { parseZreadHtml } from '../../../platforms/zread/parser.js';
+import { PageTimeoutError, RateLimitError } from '../../../core/errors/ScraperError.js';
+import type { Logger } from '../../logging/logger.js';
+import type { Config } from '../../../config/index.js';
+
+export class CrawleeScraperAdapter implements ScraperPort {
+  private crawler: PlaywrightCrawler;
+  private scrapedData: ScrapedData | null = null;
+  private scrapeError: Error | null = null;
+
+  constructor(
+    private config: Config,
+    private logger: Logger
+  ) {
+    const language = this.config.scraper.language;
+    const locale = language === 'zh' ? 'zh-CN' : 'en-US';
+    const acceptLanguage = language === 'zh' 
+      ? 'zh-CN,zh;q=0.9,en;q=0.8' 
+      : 'en-US,en;q=0.9';
+
+    this.logger.info('Initializing scraper', { language, locale });
+
+    this.crawler = new PlaywrightCrawler({
+      launchContext: {
+        launchOptions: {
+          headless: config.scraper.headless,
+          locale,
+        },
+      },
+      preNavigationHooks: [
+        async ({ page }) => {
+          await page.setExtraHTTPHeaders({
+            'Accept-Language': acceptLanguage,
+            'User-Agent': config.scraper.userAgent,
+          });
+        },
+      ],
+      requestHandlerTimeoutSecs: config.scraper.timeout / 1000,
+      maxRequestRetries: config.scraper.maxRetries,
+      requestHandler: async ({ page, request }) => {
+        try {
+          const childLogger = this.logger.child({ url: request.url, language });
+          
+          // Wait for domcontentloaded first (faster than networkidle)
+          await page.waitForLoadState('domcontentloaded', { 
+            timeout: this.config.scraper.timeout 
+          });
+          
+          // Then wait a bit for dynamic content to load
+          await page.waitForTimeout(2000);
+
+          const html = await page.content();
+          this.scrapedData = parseZreadHtml(html);
+
+          childLogger.info('Scrape successful', { 
+            titleLength: this.scrapedData.title.length,
+            htmlSize: html.length,
+            language
+          });
+        } catch (err: any) {
+          this.scrapeError = err;
+          
+          if (err.name === 'TimeoutError') {
+            throw new PageTimeoutError(request.url, this.config.scraper.timeout);
+          }
+          
+          if (err.message?.includes('429') || err.message?.includes('rate limit')) {
+            throw new RateLimitError(request.url);
+          }
+          
+          throw err;
+        }
+      },
+      failedRequestHandler: async ({ request }, error) => {
+        this.logger.error('Scrape failed', error, { url: request.url, language });
+        this.scrapeError = error;
+      },
+    });
+  }
+
+  async scrape(githubUrl: string): Promise<ScrapedData> {
+    const zreadUrl = buildZreadUrl(githubUrl);
+    const language = this.config.scraper.language;
+    
+    this.logger.info('Starting scrape', { githubUrl, zreadUrl, language });
+
+    this.scrapedData = null;
+    this.scrapeError = null;
+
+    await this.crawler.run([zreadUrl]);
+
+    if (this.scrapeError) {
+      throw this.scrapeError;
+    }
+
+    if (!this.scrapedData) {
+      throw new Error('Scraping completed but no data was collected');
+    }
+
+    return this.scrapedData;
+  }
+
+  async close(): Promise<void> {
+    try {
+      await this.crawler.teardown();
+      this.logger.info('Crawler closed');
+    } catch (error) {
+      this.logger.warn('Crawler teardown skipped (not initialized)');
+    }
+  }
+}

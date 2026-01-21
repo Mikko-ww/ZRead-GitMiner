@@ -1,0 +1,136 @@
+import { Queue, QueueEvents } from 'bullmq';
+import { createHash } from 'crypto';
+import type { QueuePort } from '../../../core/ports/QueuePort.js';
+import { JobStatus } from '../../../core/entities/ScrapingJob.js';
+import type { Config } from '../../../config/index.js';
+import type { Logger } from '../../logging/logger.js';
+import type { JobData } from './types.js';
+
+export class BullMQAdapter implements QueuePort {
+  private queue: Queue<JobData>;
+  private queueEvents: QueueEvents;
+
+  constructor(
+    config: Config,
+    private logger: Logger
+  ) {
+    const connection: Record<string, any> = {
+      host: config.redis.host,
+      port: config.redis.port,
+    };
+
+    if (config.redis.password) {
+      connection.password = config.redis.password;
+    }
+
+    this.queue = new Queue('scraping-jobs', {
+      connection,
+      defaultJobOptions: {
+        attempts: config.scraper.maxRetries,
+        backoff: {
+          type: 'exponential',
+          delay: 5000,
+        },
+        removeOnComplete: {
+          count: 100,
+          age: 24 * 3600,
+        },
+        removeOnFail: {
+          count: 1000,
+          age: 7 * 24 * 3600,
+        },
+      },
+    }) as Queue<JobData>;
+
+    this.queueEvents = new QueueEvents('scraping-jobs', { connection });
+
+    this.logger.info('BullMQ queue initialized', {
+      queueName: 'scraping-jobs',
+      redis: `${config.redis.host}:${config.redis.port}`,
+    });
+  }
+
+  async addJob(githubUrl: string): Promise<string> {
+    const jobId = this.generateJobId(githubUrl);
+
+    await this.queue.add(
+      'scrape-project',
+      { githubUrl, jobId },
+      { jobId }
+    );
+
+    this.logger.info('Job added to queue', { jobId, githubUrl });
+
+    return jobId;
+  }
+
+  async addBatch(githubUrls: string[]): Promise<string[]> {
+    const jobs = githubUrls.map((githubUrl) => {
+      const jobId = this.generateJobId(githubUrl);
+      return {
+        name: 'scrape-project',
+        data: { githubUrl, jobId },
+        opts: { jobId },
+      };
+    });
+
+    await this.queue.addBulk(jobs);
+
+    const jobIds = jobs.map((job) => job.data.jobId);
+
+    this.logger.info('Batch jobs added to queue', {
+      count: jobIds.length,
+      jobIds,
+    });
+
+    return jobIds;
+  }
+
+  async getJobStatus(jobId: string): Promise<JobStatus> {
+    const job = await this.queue.getJob(jobId);
+
+    if (!job) {
+      throw new Error(`Job not found: ${jobId}`);
+    }
+
+    const state = await job.getState();
+
+    switch (state) {
+      case 'waiting':
+      case 'delayed':
+        return JobStatus.PENDING;
+      case 'active':
+        return JobStatus.PROCESSING;
+      case 'completed':
+        return JobStatus.COMPLETED;
+      case 'failed':
+        return job.attemptsMade < job.opts.attempts!
+          ? JobStatus.RETRYING
+          : JobStatus.FAILED;
+      default:
+        return JobStatus.PENDING;
+    }
+  }
+
+  async cancelJob(jobId: string): Promise<void> {
+    const job = await this.queue.getJob(jobId);
+
+    if (!job) {
+      throw new Error(`Job not found: ${jobId}`);
+    }
+
+    await job.remove();
+
+    this.logger.info('Job cancelled', { jobId });
+  }
+
+  async close(): Promise<void> {
+    await this.queueEvents.close();
+    await this.queue.close();
+    this.logger.info('BullMQ queue closed');
+  }
+
+  private generateJobId(githubUrl: string): string {
+    return createHash('sha256').update(githubUrl).digest('hex');
+  }
+}

@@ -1,18 +1,87 @@
 {
   "name": "zread-gitminer",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "version": "0.1.0",
+  "description": "Scrape GitHub project overviews from zread.ai, standardize to Markdown, and prepare for RAG vectorization",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "zread-gitminer": "./dist/bin/cli.js"
   },
-  "keywords": [],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README_zh.md",
+    "USAGE.md",
+    "USAGE_zh.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/zread-gitminer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/zread-gitminer/issues"
+  },
+  "homepage": "https://github.com/yourusername/zread-gitminer#readme",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "cli": "node dist/bin/cli.js",
+    "worker": "node dist/bin/worker.js",
+    "init-db": "node dist/bin/init-db.js",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "lint": "eslint src --ext .ts",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "keywords": [
+    "scraper",
+    "markdown",
+    "rag",
+    "vector",
+    "github",
+    "zread"
+  ],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^25.0.9",
+    "@types/turndown": "^5.0.5",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2",
+    "bullmq": "^5.66.5",
+    "cheerio": "^1.1.2",
+    "commander": "^14.0.2",
+    "crawlee": "^3.15.3",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.1",
+    "ioredis": "^5.9.2",
+    "nanoid": "^5.1.6",
+    "playwright": "^1.57.0",
+    "remark": "^15.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-stringify": "^11.0.0",
+    "sqlite-vec": "^0.1.7-alpha.2",
+    "turndown": "^7.2.2",
+    "turndown-plugin-gfm": "^1.0.2",
+    "unified": "^11.0.5",
+    "zod": "^4.3.5"
   }
 }

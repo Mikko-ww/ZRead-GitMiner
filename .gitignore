@@ -123,3 +123,7 @@ out
 .DS_Store
 *.sublime-project
 *.sublime-workspace
+
+# Application data
+data/
+storage/
