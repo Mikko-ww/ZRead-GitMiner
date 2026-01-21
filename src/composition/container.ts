@@ -1,3 +1,27 @@
+/**
+ * container.ts
+ * 
+ * 依赖注入容器 - 六边形架构的组合根（Composition Root）
+ * 
+ * 主要职责：
+ * - 创建和配置所有应用程序组件
+ * - 管理组件之间的依赖关系
+ * - 实现依赖注入（Dependency Injection）
+ * - 确保单一职责原则和依赖倒置原则
+ * 
+ * 架构说明：
+ * - 这是整个应用的"接线板"，所有依赖关系在此处连接
+ * - 核心层（Use Cases）只依赖接口（Ports），不依赖具体实现
+ * - 基础设施层（Adapters）实现接口，在此处注入到核心层
+ * - 遵循六边形架构的端口与适配器模式
+ * 
+ * 组件分层：
+ * 1. 配置层：加载环境变量和配置
+ * 2. 基础设施层：数据库、日志、爬虫、队列等适配器
+ * 3. 核心层：业务用例（Use Cases）
+ * 4. 工作进程：后台任务处理器
+ */
+
 import { loadConfig } from '../config/index.js';
 import { createLogger } from '../infra/logging/logger.js';
 import { createDatabaseConnection } from '../infra/persistence/sqlite/connection.js';
@@ -16,43 +40,81 @@ import { ExportProjectMarkdown } from '../core/usecases/ExportProjectMarkdown.js
 import type { Config } from '../config/index.js';
 import type { Logger } from '../infra/logging/logger.js';
 
+/**
+ * 容器接口 - 定义所有可用的应用程序组件
+ * 
+ * 包含三类组件：
+ * 1. 基础设施适配器（数据库、爬虫、队列等）
+ * 2. 核心业务用例（项目抓取、RAG 准备、导出等）
+ * 3. 配置和日志组件
+ */
 export interface Container {
-  config: Config;
-  logger: Logger;
-  projectRepository: ProjectRepositoryImpl;
-  chunkRepository: ChunkRepository;
-  vectorIndex: VectorIndexImpl;
-  scraper: CrawleeScraperAdapter;
-  markdownConverter: TurndownAdapter;
-  markdownProcessor: RemarkProcessor;
-  chunker: SimpleChunker;
-  queue: BullMQAdapter;
-  ingestUseCase: IngestProjectOverview;
-  prepareRagUseCase: PrepareRagArtifacts;
-  exportUseCase: ExportProjectMarkdown;
-  worker: Worker;
+  config: Config;                              // 应用配置
+  logger: Logger;                              // 日志记录器
+  projectRepository: ProjectRepositoryImpl;    // 项目数据仓储
+  chunkRepository: ChunkRepository;            // 文本块仓储
+  vectorIndex: VectorIndexImpl;                // 向量索引
+  scraper: CrawleeScraperAdapter;              // 网页爬虫适配器
+  markdownConverter: TurndownAdapter;          // Markdown 转换器
+  markdownProcessor: RemarkProcessor;          // Markdown 处理器
+  chunker: SimpleChunker;                      // 文本分块器
+  queue: BullMQAdapter;                        // 任务队列适配器
+  ingestUseCase: IngestProjectOverview;        // 项目抓取用例
+  prepareRagUseCase: PrepareRagArtifacts;      // RAG 准备用例
+  exportUseCase: ExportProjectMarkdown;        // 项目导出用例
+  worker: Worker;                              // 后台工作进程
 }
 
+/**
+ * 创建依赖注入容器
+ * 
+ * 初始化流程：
+ * 1. 加载配置（从环境变量和配置文件）
+ * 2. 创建日志记录器
+ * 3. 初始化数据库连接
+ * 4. 创建基础设施适配器（仓储、爬虫、队列等）
+ * 5. 组装核心业务用例（注入所需依赖）
+ * 6. 创建后台工作进程
+ * 
+ * 依赖关系：
+ * - Use Cases 依赖 Ports（接口）
+ * - Adapters 实现 Ports
+ * - Container 将 Adapters 注入到 Use Cases
+ * 
+ * @returns 完整配置的容器实例，包含所有应用组件
+ * 
+ * @example
+ * const container = createContainer();
+ * const projectId = await container.ingestUseCase.execute(githubUrl);
+ * await closeContainer(container);
+ */
 export function createContainer(): Container {
+  // 第 1 步：加载配置和创建日志记录器
   const config = loadConfig();
   const logger = createLogger(config.logging.level);
+  
+  // 第 2 步：初始化数据库连接
   const dbConnection = createDatabaseConnection(
     config.database.path,
     config.database.enableWAL,
     logger
   );
 
+  // 第 3 步：创建数据访问层适配器（仓储模式）
   const projectRepository = new ProjectRepositoryImpl(dbConnection.db, logger);
   const chunkRepository = new ChunkRepository(dbConnection.db, logger);
   const vectorIndex = new VectorIndexImpl(dbConnection.sqlite, logger);
 
+  // 第 4 步：创建基础设施适配器
   const scraper = new CrawleeScraperAdapter(config, logger);
   const markdownConverter = new TurndownAdapter(logger);
   const markdownProcessor = new RemarkProcessor(logger);
   const chunker = new SimpleChunker(config);
 
+  // 第 5 步：创建任务队列适配器
   const queue = new BullMQAdapter(config, logger);
 
+  // 第 6 步：创建 Markdown 适配器（组合多个转换器）
   const markdownAdapter = {
     htmlToMarkdown: async (html: string) => markdownConverter.htmlToMarkdown(html),
     standardize: async (html: string) => {
@@ -61,6 +123,7 @@ export function createContainer(): Container {
     },
   };
 
+  // 第 7 步：组装核心业务用例（依赖注入）
   const ingestUseCase = new IngestProjectOverview(
     scraper,
     markdownAdapter,
@@ -82,12 +145,14 @@ export function createContainer(): Container {
     logger
   );
 
+  // 第 8 步：创建后台工作进程
   const worker = new Worker(config, logger, {
     scrapeAndPersist: async (githubUrl: string) => {
       return await ingestUseCase.execute(githubUrl);
     },
   });
 
+  // 返回完整配置的容器
   return {
     config,
     logger,
@@ -106,6 +171,27 @@ export function createContainer(): Container {
   };
 }
 
+/**
+ * 关闭容器并清理资源
+ * 
+ * 清理流程：
+ * 1. 关闭爬虫（释放浏览器实例）
+ * 2. 停止后台工作进程
+ * 3. 关闭任务队列连接
+ * 4. 记录关闭日志
+ * 
+ * 注意：数据库连接使用 better-sqlite3（同步库），无需显式关闭
+ * 
+ * @param container - 要关闭的容器实例
+ * 
+ * @example
+ * const container = createContainer();
+ * try {
+ *   // 使用容器...
+ * } finally {
+ *   await closeContainer(container);
+ * }
+ */
 export async function closeContainer(container: Container): Promise<void> {
   await container.scraper.close();
   await container.worker.stop();

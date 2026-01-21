@@ -1,5 +1,33 @@
 #!/usr/bin/env node
 
+/**
+ * cli.ts
+ * 
+ * 命令行界面（CLI）入口 - 提供 11 个命令用于项目管理
+ * 
+ * 可用命令：
+ * 1. ingest <url>           - 抓取单个 GitHub 项目
+ * 2. batch <file>           - 批量抓取项目（从文件读取 URL 列表）
+ * 3. list                   - 列出所有已抓取的项目
+ * 4. get <id-or-url>        - 查看项目详情
+ * 5. delete <id>            - 删除项目
+ * 6. job-status <job-id>    - 查看任务状态
+ * 7. prepare-rag [id]       - 准备 RAG 数据（单个或全部项目）
+ * 8. export <id-or-url>     - 导出项目为 Markdown 文件
+ * 9. export-all             - 导出所有项目
+ * 10. export-batch          - 批量导出项目
+ * 
+ * 使用方式：
+ * - 开发环境：npm run cli <command> [options]
+ * - 生产环境：zread-gitminer <command> [options]
+ * 
+ * 架构说明：
+ * - CLI 通过 SDK 层与核心业务逻辑交互
+ * - 每个命令对应一个或多个 Use Case
+ * - 使用 Commander.js 框架处理命令行参数
+ * - 所有命令都包含错误处理和用户友好的输出
+ */
+
 import { Command } from 'commander';
 import { createSDK } from '../api/sdk/index.js';
 import { readFileSync } from 'fs';
