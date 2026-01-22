@@ -1,5 +1,5 @@
 import TurndownService from 'turndown';
-import { gfm } from 'turndown-plugin-gfm';
+import { gfm } from '@joplin/turndown-plugin-gfm';
 import type { MarkdownPort } from '../../../core/ports/MarkdownPort.js';
 import type { Logger } from '../../logging/logger.js';
 

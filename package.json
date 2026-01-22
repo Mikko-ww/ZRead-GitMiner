@@ -66,6 +66,7 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
+    "@joplin/turndown-plugin-gfm": "^1.0.64",
     "@xenova/transformers": "^2.17.2",
     "better-sqlite3": "^12.6.2",
     "bullmq": "^5.66.5",
@@ -82,7 +83,6 @@
     "remark-stringify": "^11.0.0",
     "sqlite-vec": "^0.1.7-alpha.2",
     "turndown": "^7.2.2",
-    "turndown-plugin-gfm": "^1.0.2",
     "unified": "^11.0.5",
     "zod": "^4.3.5"
   }
