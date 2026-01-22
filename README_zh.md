@@ -43,11 +43,14 @@ src/
 ## 🎯 功能特性
 
 - ✅ **网页抓取**：使用 Playwright 从 zread.ai 提取 GitHub 项目概览
+- ✅ **GitHub API**：通过 GitHub REST API 直接抓取（可选，需要 token）
 - ✅ **多语言支持**：支持抓取英文或中文内容
 - ✅ **Markdown 标准化**：将 HTML 转换为干净、标准化的 Markdown
 - ✅ **持久化**：具有向量搜索功能的 SQLite 数据库（sqlite-vec）
 - ✅ **任务队列**：使用 BullMQ + Redis 进行单个和批量处理
 - ✅ **RAG 准备**：分块并为向量嵌入准备数据
+- ✅ **向量嵌入**：使用 Transformers.js 本地生成嵌入（all-MiniLM-L6-v2）
+- ✅ **向量搜索**：使用 sqlite-vec 进行语义搜索
 - ✅ **查询 API**：检索和搜索存储的项目数据
 - ✅ **导出**：导出项目 Markdown 到文件（单个或批量）
 - ✅ **CLI**：11 个项目管理命令
@@ -114,6 +117,9 @@ SCRAPER_MAX_RETRIES=3
 SCRAPER_HEADLESS=true
 SCRAPER_LANGUAGE=zh              # 语言：'en'（英文）或 'zh'（中文）
 
+# GitHub API（可选 - 用于直接从 GitHub 抓取）
+GITHUB_TOKEN=your_github_token_here
+
 # 队列
 QUEUE_CONCURRENCY=5
 QUEUE_MAX_JOBS=100
@@ -125,6 +131,9 @@ RAG_CHUNK_OVERLAP=200
 # 日志
 LOG_LEVEL=info
 ```
+
+**GitHub Token（可选）：**
+要使用 GitHub API 适配器进行直接抓取（绕过 zread.ai），请在 `.env` 文件中设置 `GITHUB_TOKEN`。从 [GitHub 设置 > 开发者设置 > 个人访问令牌](https://github.com/settings/tokens) 获取令牌。
 
 ### 语言配置
 
@@ -299,12 +308,12 @@ GitHub URL → 爬虫 → 原始 HTML → 格式化器 → Markdown
                                               ↓
                                           持久化
                                               ↓
-                                       RAG 分块器
+                                   RAG 分块器 → 嵌入 → 向量索引
                                               ↓
-                                         文本块
+                                    文本块（带嵌入）
 ```
 
-**注意**：向量嵌入生成功能当前已禁用。文本块会被创建和存储，但向量索引步骤被跳过。要启用向量搜索，您需要实现嵌入生成器（OpenAI API、本地模型等）。
+**向量嵌入：** 现已启用，使用 Transformers.js 和 `all-MiniLM-L6-v2` 模型（384 维）。嵌入在本地生成，无需外部 API 依赖。
 
 ## 🛠️ 开发
 
