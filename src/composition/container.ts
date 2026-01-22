@@ -32,6 +32,7 @@ import { CrawleeScraperAdapter } from '../infra/scraper/crawlee/CrawleeScraperAd
 import { TurndownAdapter } from '../infra/markdown/turndown/TurndownAdapter.js';
 import { RemarkProcessor } from '../infra/markdown/remark/RemarkProcessor.js';
 import { SimpleChunker } from '../infra/chunker/SimpleChunker.js';
+import { TransformersEmbeddingAdapter } from '../infra/embedding/TransformersEmbeddingAdapter.js';
 import { BullMQAdapter } from '../infra/queue/bullmq/BullMQAdapter.js';
 import { Worker } from '../infra/queue/bullmq/Worker.js';
 import { IngestProjectOverview } from '../core/usecases/IngestProjectOverview.js';
@@ -58,6 +59,7 @@ export interface Container {
   markdownConverter: TurndownAdapter;
   markdownProcessor: RemarkProcessor;
   chunker: SimpleChunker;
+  embedder: TransformersEmbeddingAdapter;
   queue: BullMQAdapter;
   ingestUseCase: IngestProjectOverview;
   prepareRagUseCase: PrepareRagArtifacts;
@@ -112,6 +114,7 @@ export function createContainer(): Container {
   const markdownConverter = new TurndownAdapter(logger);
   const markdownProcessor = new RemarkProcessor(logger);
   const chunker = new SimpleChunker(config);
+  const embedder = new TransformersEmbeddingAdapter(logger);
 
   // 第 5 步：延迟初始化 Queue 和 Worker（只在需要时创建）
   let _queue: BullMQAdapter | null = null;
@@ -130,6 +133,7 @@ export function createContainer(): Container {
   const prepareRagUseCase = new PrepareRagArtifacts(
     projectRepository,
     chunker,
+    embedder,
     vectorIndex,
     logger
   );
@@ -149,6 +153,7 @@ export function createContainer(): Container {
     markdownConverter,
     markdownProcessor,
     chunker,
+    embedder,
     ingestUseCase: null as any,
     prepareRagUseCase,
     exportUseCase,
@@ -182,6 +187,7 @@ export function createContainer(): Container {
     markdownAdapter,
     projectRepository,
     chunker,
+    embedder,
     vectorIndex,
     logger
   );

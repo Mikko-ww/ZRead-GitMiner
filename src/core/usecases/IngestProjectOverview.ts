@@ -23,6 +23,7 @@ import type { MarkdownPort } from '../ports/MarkdownPort.js';
 import type { ProjectRepository } from '../ports/RepositoryPort.js';
 import type { ChunkerPort } from '../ports/ChunkerPort.js';
 import type { VectorIndexPort } from '../ports/VectorIndexPort.js';
+import type { EmbeddingPort } from '../ports/EmbeddingPort.js';
 import type { ProjectOverview } from '../entities/ProjectOverview.js';
 import type { Logger } from '../../infra/logging/logger.js';
 import { createHash } from 'crypto';
@@ -40,7 +41,8 @@ export class IngestProjectOverview {
    * @param markdown - Markdown 转换适配器（实现 IMarkdownPort 接口）
    * @param projectRepo - 项目仓储（实现 IProjectRepository 接口）
    * @param chunker - 文本分块器（实现 IChunkerPort 接口）
-   * @param _vectorIndex - 向量索引适配器（当前未使用，前缀 _ 表示占位）
+   * @param embedder - 向量嵌入生成器（实现 EmbeddingPort 接口）
+   * @param vectorIndex - 向量索引适配器（实现 VectorIndexPort 接口）
    * @param logger - 日志记录器
    */
   constructor(
@@ -48,7 +50,8 @@ export class IngestProjectOverview {
     private markdown: MarkdownPort,
     private projectRepo: ProjectRepository,
     private chunker: ChunkerPort,
-    _vectorIndex: VectorIndexPort,
+    private embedder: EmbeddingPort,
+    private vectorIndex: VectorIndexPort,
     private logger: Logger
   ) {}
 
@@ -123,14 +126,14 @@ export class IngestProjectOverview {
     // 步骤 7: 对 Markdown 内容进行分块处理（为 RAG 准备）
     const chunks = await this.chunker.chunk(standardizedMarkdown, projectId);
 
-    // TODO: 添加向量嵌入生成功能
-    // 当前向量索引功能被禁用，需要实现嵌入生成器（如 OpenAI API 或本地模型）
-    // await this.embedder.generateEmbeddings(chunks);
-    // await this.vectorIndex.indexChunks(chunks);
+    // 步骤 8: 生成向量嵌入并索引
+    const chunksWithEmbeddings = await this.embedder.generateEmbeddings(chunks);
+    await this.vectorIndex.indexChunks(chunksWithEmbeddings);
     
-    this.logger.info('Project ingestion completed (vector indexing skipped)', {
+    this.logger.info('Project ingestion completed', {
       projectId,
       chunkCount: chunks.length,
+      embeddingDimensions: chunksWithEmbeddings[0]?.embedding?.length || 0,
     });
 
     return projectId;

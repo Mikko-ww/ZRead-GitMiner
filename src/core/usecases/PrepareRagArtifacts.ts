@@ -24,6 +24,7 @@
 import type { ProjectRepository } from '../ports/RepositoryPort.js';
 import type { ChunkerPort } from '../ports/ChunkerPort.js';
 import type { VectorIndexPort } from '../ports/VectorIndexPort.js';
+import type { EmbeddingPort } from '../ports/EmbeddingPort.js';
 import type { Logger } from '../../infra/logging/logger.js';
 
 /**
@@ -37,13 +38,15 @@ export class PrepareRagArtifacts {
    * 
    * @param projectRepo - 项目仓储（用于读取项目数据）
    * @param chunker - 文本分块器（将长文本切分为小块）
-   * @param _vectorIndex - 向量索引适配器（当前未使用，前缀 _ 表示占位）
+   * @param embedder - 向量嵌入生成器（实现 EmbeddingPort 接口）
+   * @param vectorIndex - 向量索引适配器（实现 VectorIndexPort 接口）
    * @param logger - 日志记录器
    */
   constructor(
     private projectRepo: ProjectRepository,
     private chunker: ChunkerPort,
-    _vectorIndex: VectorIndexPort,
+    private embedder: EmbeddingPort,
+    private vectorIndex: VectorIndexPort,
     private logger: Logger
   ) {}
 
@@ -75,14 +78,14 @@ export class PrepareRagArtifacts {
     // 步骤 2: 对 Markdown 内容进行分块
     const chunks = await this.chunker.chunk(project.markdown, projectId);
 
-    // TODO: 添加向量嵌入生成功能
-    // 需要实现 IEmbeddingPort 接口的适配器（如 OpenAI、本地模型等）
-    // await this.embedder.generateEmbeddings(chunks);
-    // await this.vectorIndex.indexChunks(chunks);
+    // 步骤 3: 生成向量嵌入并索引
+    const chunksWithEmbeddings = await this.embedder.generateEmbeddings(chunks);
+    await this.vectorIndex.indexChunks(chunksWithEmbeddings);
 
-    this.logger.info('RAG artifacts prepared (vector indexing skipped)', {
+    this.logger.info('RAG artifacts prepared', {
       projectId,
       chunkCount: chunks.length,
+      embeddingDimensions: chunksWithEmbeddings[0]?.embedding?.length || 0,
     });
   }
 

@@ -48,6 +48,8 @@ src/
 - ✅ **Persistence**: SQLite database with vector search capabilities (sqlite-vec)
 - ✅ **Task Queue**: Single and batch processing with BullMQ + Redis
 - ✅ **RAG Preparation**: Chunk and prepare data for vector embeddings
+- ✅ **Vector Embeddings**: Local embedding generation using Transformers.js (all-MiniLM-L6-v2)
+- ✅ **Vector Search**: Semantic search using sqlite-vec
 - ✅ **Query API**: Retrieve and search stored project data
 - ✅ **Export**: Export project markdown to files (single or batch)
 - ✅ **CLI**: 11 commands for project management
@@ -299,12 +301,12 @@ GitHub URL → Scraper → Raw HTML → Formatter → Markdown
                                                   ↓
                                             Persistence
                                                   ↓
-                                         RAG Chunker
+                                         RAG Chunker → Embeddings → Vector Index
                                                   ↓
-                                          Text Chunks
+                                          Text Chunks (with embeddings)
 ```
 
-**Note**: Vector embedding generation is currently disabled. Text chunks are created and stored, but vector indexing is skipped. To enable vector search, you'll need to implement an embedding generator (OpenAI API, local models, etc.).
+**Vector Embeddings:** Now enabled using Transformers.js with the `all-MiniLM-L6-v2` model (384 dimensions). Embeddings are generated locally without external API dependencies.
 
 ## 🛠️ Development
 
