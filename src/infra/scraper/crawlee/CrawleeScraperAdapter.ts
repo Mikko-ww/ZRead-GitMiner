@@ -7,7 +7,8 @@ import type { Logger } from '../../logging/logger.js';
 import type { Config } from '../../../config/index.js';
 
 export class CrawleeScraperAdapter implements ScraperPort {
-  private crawler: PlaywrightCrawler;
+  private crawler: PlaywrightCrawler | null = null;
+  private isInitialized = false;
   private scrapedData: ScrapedData | null = null;
   private scrapeError: Error | null = null;
   private currentGithubUrl: string | null = null;
@@ -16,18 +17,26 @@ export class CrawleeScraperAdapter implements ScraperPort {
     private config: Config,
     private logger: Logger
   ) {
+    this.logger.debug('CrawleeScraperAdapter created (crawler will be initialized on first use)');
+  }
+
+  private initializeCrawler(): void {
+    if (this.isInitialized) {
+      return;
+    }
+
     const language = this.config.scraper.language;
     const locale = language === 'zh' ? 'zh-CN' : 'en-US';
     const acceptLanguage = language === 'zh' 
       ? 'zh-CN,zh;q=0.9,en;q=0.8' 
       : 'en-US,en;q=0.9';
 
-    this.logger.info('Initializing scraper', { language, locale });
+    this.logger.info('Initializing crawler', { language, locale });
 
     this.crawler = new PlaywrightCrawler({
       launchContext: {
         launchOptions: {
-          headless: config.scraper.headless,
+          headless: this.config.scraper.headless,
           locale,
         },
       },
@@ -35,12 +44,12 @@ export class CrawleeScraperAdapter implements ScraperPort {
         async ({ page }) => {
           await page.setExtraHTTPHeaders({
             'Accept-Language': acceptLanguage,
-            'User-Agent': config.scraper.userAgent,
+            'User-Agent': this.config.scraper.userAgent,
           });
         },
       ],
-      requestHandlerTimeoutSecs: config.scraper.timeout / 1000,
-      maxRequestRetries: config.scraper.maxRetries,
+      requestHandlerTimeoutSecs: this.config.scraper.timeout / 1000,
+      maxRequestRetries: this.config.scraper.maxRetries,
       requestHandler: async ({ page, request }) => {
         try {
           const childLogger = this.logger.child({ url: request.url, language });
@@ -80,9 +89,14 @@ export class CrawleeScraperAdapter implements ScraperPort {
         this.scrapeError = error;
       },
     });
+
+    this.isInitialized = true;
+    this.logger.info('Crawler initialized successfully');
   }
 
   async scrape(githubUrl: string): Promise<ScrapedData> {
+    this.initializeCrawler();
+    
     const zreadUrl = buildZreadUrl(githubUrl);
     const language = this.config.scraper.language;
     
@@ -92,7 +106,7 @@ export class CrawleeScraperAdapter implements ScraperPort {
     this.scrapeError = null;
     this.currentGithubUrl = githubUrl;
 
-    await this.crawler.run([zreadUrl]);
+    await this.crawler!.run([zreadUrl]);
 
     if (this.scrapeError) {
       throw this.scrapeError;
@@ -106,11 +120,17 @@ export class CrawleeScraperAdapter implements ScraperPort {
   }
 
   async close(): Promise<void> {
+    if (!this.isInitialized || !this.crawler) {
+      this.logger.debug('Crawler was never initialized, skipping teardown');
+      return;
+    }
+
     try {
       await this.crawler.teardown();
-      this.logger.info('Crawler closed');
-    } catch (error) {
-      this.logger.warn('Crawler teardown skipped (not initialized)');
+      this.logger.info('Crawler closed successfully');
+    } catch (error: any) {
+      this.logger.error('Crawler teardown failed', error);
+      throw error;
     }
   }
 }

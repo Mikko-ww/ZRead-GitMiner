@@ -49,20 +49,22 @@ import type { Logger } from '../infra/logging/logger.js';
  * 3. 配置和日志组件
  */
 export interface Container {
-  config: Config;                              // 应用配置
-  logger: Logger;                              // 日志记录器
-  projectRepository: ProjectRepositoryImpl;    // 项目数据仓储
-  chunkRepository: ChunkRepository;            // 文本块仓储
-  vectorIndex: VectorIndexImpl;                // 向量索引
-  scraper: CrawleeScraperAdapter;              // 网页爬虫适配器
-  markdownConverter: TurndownAdapter;          // Markdown 转换器
-  markdownProcessor: RemarkProcessor;          // Markdown 处理器
-  chunker: SimpleChunker;                      // 文本分块器
-  queue: BullMQAdapter;                        // 任务队列适配器
-  ingestUseCase: IngestProjectOverview;        // 项目抓取用例
-  prepareRagUseCase: PrepareRagArtifacts;      // RAG 准备用例
-  exportUseCase: ExportProjectMarkdown;        // 项目导出用例
-  worker: Worker;                              // 后台工作进程
+  config: Config;
+  logger: Logger;
+  projectRepository: ProjectRepositoryImpl;
+  chunkRepository: ChunkRepository;
+  vectorIndex: VectorIndexImpl;
+  scraper: CrawleeScraperAdapter;
+  markdownConverter: TurndownAdapter;
+  markdownProcessor: RemarkProcessor;
+  chunker: SimpleChunker;
+  queue: BullMQAdapter;
+  ingestUseCase: IngestProjectOverview;
+  prepareRagUseCase: PrepareRagArtifacts;
+  exportUseCase: ExportProjectMarkdown;
+  worker: Worker;
+  _isQueueInitialized: () => boolean;
+  _isWorkerInitialized: () => boolean;
 }
 
 /**
@@ -111,8 +113,9 @@ export function createContainer(): Container {
   const markdownProcessor = new RemarkProcessor(logger);
   const chunker = new SimpleChunker(config);
 
-  // 第 5 步：创建任务队列适配器
-  const queue = new BullMQAdapter(config, logger);
+  // 第 5 步：延迟初始化 Queue 和 Worker（只在需要时创建）
+  let _queue: BullMQAdapter | null = null;
+  let _worker: Worker | null = null;
 
   // 第 6 步：创建 Markdown 适配器（组合多个转换器）
   const markdownAdapter = {
@@ -124,15 +127,6 @@ export function createContainer(): Container {
   };
 
   // 第 7 步：组装核心业务用例（依赖注入）
-  const ingestUseCase = new IngestProjectOverview(
-    scraper,
-    markdownAdapter,
-    projectRepository,
-    chunker,
-    vectorIndex,
-    logger
-  );
-
   const prepareRagUseCase = new PrepareRagArtifacts(
     projectRepository,
     chunker,
@@ -145,15 +139,7 @@ export function createContainer(): Container {
     logger
   );
 
-  // 第 8 步：创建后台工作进程
-  const worker = new Worker(config, logger, {
-    scrapeAndPersist: async (githubUrl: string) => {
-      return await ingestUseCase.execute(githubUrl);
-    },
-  });
-
-  // 返回完整配置的容器
-  return {
+  const container = {
     config,
     logger,
     projectRepository,
@@ -163,12 +149,44 @@ export function createContainer(): Container {
     markdownConverter,
     markdownProcessor,
     chunker,
-    queue,
-    ingestUseCase,
+    ingestUseCase: null as any,
     prepareRagUseCase,
     exportUseCase,
-    worker,
+    
+    get queue(): BullMQAdapter {
+      if (!_queue) {
+        logger.info('Lazy initializing BullMQ queue');
+        _queue = new BullMQAdapter(config, logger);
+      }
+      return _queue;
+    },
+    
+    get worker(): Worker {
+      if (!_worker) {
+        logger.info('Lazy initializing Worker');
+        _worker = new Worker(config, logger, {
+          scrapeAndPersist: async (githubUrl: string) => {
+            return await container.ingestUseCase.execute(githubUrl);
+          },
+        });
+      }
+      return _worker;
+    },
+    
+    _isQueueInitialized: () => _queue !== null,
+    _isWorkerInitialized: () => _worker !== null,
   };
+
+  container.ingestUseCase = new IngestProjectOverview(
+    scraper,
+    markdownAdapter,
+    projectRepository,
+    chunker,
+    vectorIndex,
+    logger
+  );
+
+  return container;
 }
 
 /**
@@ -194,7 +212,14 @@ export function createContainer(): Container {
  */
 export async function closeContainer(container: Container): Promise<void> {
   await container.scraper.close();
-  await container.worker.stop();
-  await container.queue.close();
+  
+  if (container._isWorkerInitialized()) {
+    await container.worker.stop();
+  }
+  
+  if (container._isQueueInitialized()) {
+    await container.queue.close();
+  }
+  
   container.logger.info('Container closed');
 }

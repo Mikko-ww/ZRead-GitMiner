@@ -38,6 +38,10 @@ describe('Zread HTML Parser', () => {
   it('should extract metadata when present', () => {
     const html = `
       <html>
+        <head>
+          <meta property="og:title" content="Project with Metadata" />
+          <meta property="og:description" content="This is a project description" />
+        </head>
         <body>
           <h1>Project with Metadata</h1>
           <p>Description here</p>
@@ -51,6 +55,6 @@ describe('Zread HTML Parser', () => {
     const result = parseZreadHtml(html);
 
     expect(result.title).toBe('Project with Metadata');
-    expect(result.description).toBeTruthy();
+    expect(result.description).toBe('This is a project description');
   });
 });
