@@ -43,6 +43,7 @@ src/
 ## 🎯 Features
 
 - ✅ **Scraping**: Extract GitHub project overviews from zread.ai using Playwright
+- ✅ **GitHub API**: Direct scraping via GitHub REST API (optional, requires token)
 - ✅ **Multi-Language Support**: Scrape content in English or Chinese
 - ✅ **Markdown Standardization**: Convert HTML to clean, standardized Markdown
 - ✅ **Persistence**: SQLite database with vector search capabilities (sqlite-vec)
@@ -116,6 +117,9 @@ SCRAPER_MAX_RETRIES=3
 SCRAPER_HEADLESS=true
 SCRAPER_LANGUAGE=en              # Language: 'en' (English) or 'zh' (Chinese)
 
+# GitHub API (optional - for direct GitHub scraping)
+GITHUB_TOKEN=your_github_token_here
+
 # Queue
 QUEUE_CONCURRENCY=5
 QUEUE_MAX_JOBS=100
@@ -127,6 +131,9 @@ RAG_CHUNK_OVERLAP=200
 # Logging
 LOG_LEVEL=info
 ```
+
+**GitHub Token (Optional):**
+To use the GitHub API adapter for direct scraping (bypassing zread.ai), set `GITHUB_TOKEN` in your `.env` file. Get a token from [GitHub Settings > Developer settings > Personal access tokens](https://github.com/settings/tokens).
 
 ### Language Configuration
 
