@@ -185,13 +185,13 @@ export class ExportProjectMarkdown {
 
   /**
    * 生成默认文件名
-   * 格式：owner-repo.md
-   * 例如：facebook-react.md
+   * 格式：owner&repo.md
+   * 例如：facebook&react.md
    */
   private generateDefaultFileName(githubUrl: string): string {
     const match = githubUrl.match(/github\.com\/([^\/]+)\/([^\/]+)/);
     if (match) {
-      return `${match[1]}-${match[2]}.md`;
+      return `${match[1]}&${match[2]}.md`;
     }
     return 'project.md';
   }

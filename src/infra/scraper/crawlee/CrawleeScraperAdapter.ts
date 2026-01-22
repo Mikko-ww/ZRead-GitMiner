@@ -10,6 +10,7 @@ export class CrawleeScraperAdapter implements ScraperPort {
   private crawler: PlaywrightCrawler;
   private scrapedData: ScrapedData | null = null;
   private scrapeError: Error | null = null;
+  private currentGithubUrl: string | null = null;
 
   constructor(
     private config: Config,
@@ -53,7 +54,7 @@ export class CrawleeScraperAdapter implements ScraperPort {
           await page.waitForTimeout(2000);
 
           const html = await page.content();
-          this.scrapedData = parseZreadHtml(html);
+          this.scrapedData = parseZreadHtml(html, this.currentGithubUrl || undefined);
 
           childLogger.info('Scrape successful', { 
             titleLength: this.scrapedData.title.length,
@@ -89,6 +90,7 @@ export class CrawleeScraperAdapter implements ScraperPort {
 
     this.scrapedData = null;
     this.scrapeError = null;
+    this.currentGithubUrl = githubUrl;
 
     await this.crawler.run([zreadUrl]);
 
