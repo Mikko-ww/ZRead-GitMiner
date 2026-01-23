@@ -1,7 +1,28 @@
 #!/usr/bin/env node
 
+/**
+ * verify.ts
+ * 
+ * 系统验证脚本 - 验证所有组件是否正常工作
+ * 
+ * 主要职责：
+ * - 初始化 SDK 并验证所有组件
+ * - 检查配置加载
+ * - 验证数据库连接
+ * - 验证适配器初始化
+ * - 显示系统状态
+ * 
+ * 使用方式：
+ * ```bash
+ * npm run verify
+ * ```
+ */
+
 import { createSDK } from './api/sdk/index.js';
 
+/**
+ * 验证系统
+ */
 async function verify() {
   console.log('🔍 ZRead-GitMiner System Verification\n');
 

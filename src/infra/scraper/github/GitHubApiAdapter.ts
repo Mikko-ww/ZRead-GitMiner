@@ -1,7 +1,28 @@
+/**
+ * GitHubApiAdapter.ts
+ * 
+ * GitHub API 爬虫适配器 - 实现 ScraperPort 接口
+ * 
+ * 主要职责：
+ * - 通过 GitHub REST API 获取项目信息
+ * - 获取 README 内容
+ * - 构建标准化的 HTML 输出
+ * - 处理 API 速率限制
+ * 
+ * 技术细节：
+ * - 直接调用 GitHub API，无需浏览器
+ * - 支持 GitHub Token 认证（提高速率限制）
+ * - 自动解码 Base64 编码的 README
+ * - 生成与 zread.ai 兼容的 HTML 结构
+ */
+
 import type { ScraperPort, ScrapedData } from '../../../core/ports/ScraperPort.js';
 import type { Logger } from '../../logging/logger.js';
 import type { Config } from '../../../config/index.js';
 
+/**
+ * GitHub 仓库响应接口
+ */
 interface GitHubRepoResponse {
   name: string;
   full_name: string;
@@ -14,11 +35,17 @@ interface GitHubRepoResponse {
   license: { spdx_id: string } | null;
 }
 
+/**
+ * GitHub README 响应接口
+ */
 interface GitHubReadmeResponse {
   content: string;
   encoding: string;
 }
 
+/**
+ * GitHub API 适配器实现
+ */
 export class GitHubApiAdapter implements ScraperPort {
   private readonly apiBase = 'https://api.github.com';
   private readonly token: string | undefined;

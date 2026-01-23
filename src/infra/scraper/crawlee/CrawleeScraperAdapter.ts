@@ -1,3 +1,21 @@
+/**
+ * CrawleeScraperAdapter.ts
+ * 
+ * Crawlee 爬虫适配器 - 实现 ScraperPort 接口
+ * 
+ * 主要职责：
+ * - 使用 Playwright 爬取 zread.ai 页面
+ * - 支持多语言内容抓取（中文/英文）
+ * - 处理动态内容加载
+ * - 错误处理和重试
+ * 
+ * 技术细节：
+ * - 使用 Crawlee + Playwright 进行动态页面爬取
+ * - 懒加载策略：只在首次使用时初始化爬虫
+ * - 支持配置浏览器语言和 HTTP 头
+ * - 自动处理超时和速率限制错误
+ */
+
 import { PlaywrightCrawler } from 'crawlee';
 import type { ScraperPort, ScrapedData } from '../../../core/ports/ScraperPort.js';
 import { buildZreadUrl } from '../../../platforms/zread/selectors.js';
@@ -6,6 +24,9 @@ import { PageTimeoutError, RateLimitError } from '../../../core/errors/ScraperEr
 import type { Logger } from '../../logging/logger.js';
 import type { Config } from '../../../config/index.js';
 
+/**
+ * Crawlee 爬虫适配器实现
+ */
 export class CrawleeScraperAdapter implements ScraperPort {
   private crawler: PlaywrightCrawler | null = null;
   private isInitialized = false;

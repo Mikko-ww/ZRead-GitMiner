@@ -1,12 +1,37 @@
+/**
+ * Worker.ts
+ * 
+ * BullMQ Worker 实现 - 处理队列中的爬取任务
+ * 
+ * 主要职责：
+ * - 从队列中获取任务
+ * - 执行爬取和持久化操作
+ * - 处理任务失败和重试
+ * - 记录任务执行日志
+ * 
+ * 设计说明：
+ * - 支持并发处理多个任务
+ * - 使用速率限制防止过载
+ * - 监听任务事件（完成、失败、错误）
+ * - 依赖注入爬取逻辑，保持解耦
+ */
+
 import { Worker as BullMQWorker, Job } from 'bullmq';
 import type { Config } from '../../../config/index.js';
 import type { Logger } from '../../logging/logger.js';
 import type { JobData, JobResult } from './types.js';
 
+/**
+ * Worker 依赖接口
+ */
 export interface WorkerDependencies {
+  /** 爬取并持久化项目的函数 */
   scrapeAndPersist: (githubUrl: string) => Promise<string>;
 }
 
+/**
+ * BullMQ Worker 实现
+ */
 export class Worker {
   private worker: BullMQWorker<JobData, JobResult>;
 

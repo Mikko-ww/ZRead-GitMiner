@@ -1,3 +1,21 @@
+/**
+ * BullMQAdapter.ts
+ * 
+ * BullMQ 任务队列适配器 - 实现 QueuePort 接口
+ * 
+ * 主要职责：
+ * - 添加爬取任务到队列
+ * - 支持单个和批量任务
+ * - 查询任务状态
+ * - 取消任务
+ * 
+ * 技术细节：
+ * - 使用 BullMQ + Redis 实现任务队列
+ * - 支持指数退避重试策略
+ * - 自动清理完成和失败的任务
+ * - 生成确定性的任务 ID
+ */
+
 import { Queue, QueueEvents } from 'bullmq';
 import { createHash } from 'crypto';
 import type { QueuePort } from '../../../core/ports/QueuePort.js';
@@ -6,6 +24,9 @@ import type { Config } from '../../../config/index.js';
 import type { Logger } from '../../logging/logger.js';
 import type { JobData } from './types.js';
 
+/**
+ * BullMQ 适配器实现
+ */
 export class BullMQAdapter implements QueuePort {
   private queue: Queue<JobData>;
   private queueEvents: QueueEvents;

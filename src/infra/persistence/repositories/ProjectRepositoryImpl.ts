@@ -1,3 +1,21 @@
+/**
+ * ProjectRepositoryImpl.ts
+ * 
+ * 项目仓储实现 - 实现 ProjectRepository 接口
+ * 
+ * 主要职责：
+ * - 保存项目到数据库
+ * - 按 ID、URL、校验和查询项目
+ * - 列出项目（支持分页和排序）
+ * - 删除项目
+ * - 处理唯一约束冲突
+ * 
+ * 设计说明：
+ * - 使用 Drizzle ORM 进行数据访问
+ * - 自动处理重复条目错误
+ * - 支持灵活的查询选项
+ */
+
 import { eq, desc, asc } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { ProjectRepository, ListOptions } from '../../../core/ports/RepositoryPort.js';
@@ -6,12 +24,21 @@ import { projects } from '../sqlite/schema.js';
 import { DuplicateEntryError } from '../../../core/errors/PersistenceError.js';
 import type { Logger } from '../../logging/logger.js';
 
+/**
+ * 项目仓储实现
+ */
 export class ProjectRepositoryImpl implements ProjectRepository {
   constructor(
     private db: BetterSQLite3Database,
     private logger: Logger
   ) {}
 
+  /**
+   * 保存项目
+   * 
+   * @param project - 项目实体
+   * @throws {DuplicateEntryError} 当 GitHub URL 或校验和重复时
+   */
   async save(project: ProjectOverview): Promise<void> {
     try {
       this.db.insert(projects).values({
