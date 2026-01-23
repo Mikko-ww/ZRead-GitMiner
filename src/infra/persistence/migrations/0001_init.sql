@@ -13,6 +13,7 @@ CREATE TABLE `projects` (
 	`zread_url` text NOT NULL,
 	`title` text NOT NULL,
 	`description` text,
+	`summary` text,
 	`raw_html` text NOT NULL,
 	`markdown` text NOT NULL,
 	`metadata` text,
