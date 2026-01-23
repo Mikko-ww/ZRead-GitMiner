@@ -6,6 +6,7 @@ export interface ScrapedData {
   title: string;
   description: string;
   rawHtml: string;
+  contentHtml?: string; // Main content area HTML (for Markdown conversion)
   metadata: {
     stars?: number;
     forks?: number;

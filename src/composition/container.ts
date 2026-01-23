@@ -169,10 +169,28 @@ export function createContainer(): Container {
     get worker(): Worker {
       if (!_worker) {
         logger.info('Lazy initializing Worker');
+        
+        const createIsolatedScraperForTask = async (githubUrl: string): Promise<string> => {
+          const taskScraper = new CrawleeScraperAdapter(config, logger);
+          const taskIngestUseCase = new IngestProjectOverview(
+            taskScraper,
+            markdownAdapter,
+            projectRepository,
+            chunker,
+            embedder,
+            vectorIndex,
+            logger
+          );
+          
+          try {
+            return await taskIngestUseCase.execute(githubUrl);
+          } finally {
+            await taskScraper.close();
+          }
+        };
+        
         _worker = new Worker(config, logger, {
-          scrapeAndPersist: async (githubUrl: string) => {
-            return await container.ingestUseCase.execute(githubUrl);
-          },
+          scrapeAndPersist: createIsolatedScraperForTask,
         });
       }
       return _worker;

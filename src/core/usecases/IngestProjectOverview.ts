@@ -92,8 +92,16 @@ export class IngestProjectOverview {
     // 步骤 1: 使用爬虫抓取项目页面数据
     const scrapedData = await this.scraper.scrape(githubUrl);
 
-    // 步骤 2: 将原始 HTML 转换为标准化的 Markdown
-    const standardizedMarkdown = await this.markdown.standardize(scrapedData.rawHtml);
+    const htmlToConvert = scrapedData.contentHtml || scrapedData.rawHtml;
+    const standardizedMarkdown = await this.markdown.standardize(htmlToConvert);
+
+    if (standardizedMarkdown.trim().length < 100) {
+      this.logger.warn('Markdown content too short, skipping save', {
+        projectId,
+        markdownLength: standardizedMarkdown.length
+      });
+      throw new Error('Insufficient content: Markdown is too short to be meaningful');
+    }
 
     // 步骤 3: 计算内容校验和（用于检测内容变更）
     const contentChecksum = createHash('sha256')

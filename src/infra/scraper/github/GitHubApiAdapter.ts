@@ -64,6 +64,7 @@ export class GitHubApiAdapter implements ScraperPort {
       title,
       description: repoData.description || '',
       rawHtml,
+      contentHtml: rawHtml,
       metadata,
     };
   }

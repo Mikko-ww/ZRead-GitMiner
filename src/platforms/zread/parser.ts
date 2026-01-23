@@ -5,6 +5,19 @@ import type { ScrapedData } from '../../core/ports/ScraperPort.js';
 export function parseZreadHtml(html: string, githubUrl?: string): ScrapedData {
   const $ = cheerio.load(html);
 
+  const articleContent = $('article#article-content');
+  
+  if (articleContent.length === 0) {
+    throw new Error('PROJECT_NOT_FOUND: No article content found on zread.ai page');
+  }
+
+  const contentHtml = articleContent.html() || '';
+  const textContent = articleContent.text().trim();
+  
+  if (textContent.length < 50) {
+    throw new Error('EMPTY_CONTENT: Article exists but has no meaningful content');
+  }
+
   let title = findText($, ZREAD_SELECTORS.title) || 'Untitled Project';
   
   if (githubUrl) {
@@ -43,6 +56,7 @@ export function parseZreadHtml(html: string, githubUrl?: string): ScrapedData {
     title,
     description,
     rawHtml: html,
+    contentHtml,
     metadata,
   };
 }

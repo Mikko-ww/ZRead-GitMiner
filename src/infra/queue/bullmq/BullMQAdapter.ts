@@ -51,7 +51,8 @@ export class BullMQAdapter implements QueuePort {
   }
 
   async addJob(githubUrl: string): Promise<string> {
-    const jobId = this.generateJobId(githubUrl);
+    const projectId = this.generateProjectId(githubUrl);
+    const jobId = this.generateUniqueJobId(githubUrl);
 
     await this.queue.add(
       'scrape-project',
@@ -59,14 +60,14 @@ export class BullMQAdapter implements QueuePort {
       { jobId }
     );
 
-    this.logger.info('Job added to queue', { jobId, githubUrl });
+    this.logger.info('Job added to queue', { jobId, projectId, githubUrl });
 
     return jobId;
   }
 
   async addBatch(githubUrls: string[]): Promise<string[]> {
     const jobs = githubUrls.map((githubUrl) => {
-      const jobId = this.generateJobId(githubUrl);
+      const jobId = this.generateUniqueJobId(githubUrl);
       return {
         name: 'scrape-project',
         data: { githubUrl, jobId },
@@ -130,7 +131,13 @@ export class BullMQAdapter implements QueuePort {
     this.logger.info('BullMQ queue closed');
   }
 
-  private generateJobId(githubUrl: string): string {
+  private generateProjectId(githubUrl: string): string {
     return createHash('sha256').update(githubUrl).digest('hex');
+  }
+
+  private generateUniqueJobId(githubUrl: string): string {
+    const projectId = this.generateProjectId(githubUrl);
+    const timestamp = Date.now();
+    return `${projectId}-${timestamp}`;
   }
 }

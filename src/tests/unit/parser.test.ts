@@ -6,8 +6,10 @@ describe('Zread HTML Parser', () => {
     const html = `
       <html>
         <body>
-          <h1>Test Project</h1>
-          <p>This is a test description</p>
+          <article id="article-content">
+            <h1>Test Project</h1>
+            <p>This is a test description with enough content to pass validation. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+          </article>
         </body>
       </html>
     `;
@@ -16,6 +18,7 @@ describe('Zread HTML Parser', () => {
 
     expect(result.title).toBeTruthy();
     expect(result.rawHtml).toBe(html);
+    expect(result.contentHtml).toBeTruthy();
     expect(result.metadata).toBeDefined();
   });
 
@@ -23,7 +26,10 @@ describe('Zread HTML Parser', () => {
     const html = `
       <html>
         <body>
-          <h1>Minimal Project</h1>
+          <article id="article-content">
+            <h1>Minimal Project</h1>
+            <p>This is a minimal project with just enough content to pass the validation check.</p>
+          </article>
         </body>
       </html>
     `;
@@ -32,6 +38,7 @@ describe('Zread HTML Parser', () => {
 
     expect(result.title).toBeTruthy();
     expect(result.description).toBe('');
+    expect(result.contentHtml).toBeTruthy();
     expect(result.metadata).toBeDefined();
   });
 
@@ -43,11 +50,13 @@ describe('Zread HTML Parser', () => {
           <meta property="og:description" content="This is a project description" />
         </head>
         <body>
-          <h1>Project with Metadata</h1>
-          <p>Description here</p>
-          <div class="stars">1234</div>
-          <div class="forks">567</div>
-          <div class="language">TypeScript</div>
+          <article id="article-content">
+            <h1>Project with Metadata</h1>
+            <p>Description here with enough content to pass validation checks and tests.</p>
+            <div class="stars">1234</div>
+            <div class="forks">567</div>
+            <div class="language">TypeScript</div>
+          </article>
         </body>
       </html>
     `;
@@ -56,5 +65,6 @@ describe('Zread HTML Parser', () => {
 
     expect(result.title).toBe('Project with Metadata');
     expect(result.description).toBe('This is a project description');
+    expect(result.contentHtml).toBeTruthy();
   });
 });
