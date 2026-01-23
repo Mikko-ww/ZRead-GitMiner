@@ -4,6 +4,7 @@ export interface ProjectOverview {
   zreadUrl: string; // zread.ai URL
   title: string;
   description: string;
+  summary?: string;
   rawHtml: string; // Original scraped HTML
   markdown: string; // Standardized markdown
   contentChecksum: string; // SHA-256 of rawHtml

@@ -46,6 +46,8 @@ export class GitHubApiAdapter implements ScraperPort {
     const rawHtml = this.buildHtmlFromData(repoData, readmeData);
     const title = `${owner}&${repo}`;
 
+    const summary = this.extractFirstParagraph(readmeData);
+
     const metadata: Record<string, any> = {
       stars: repoData.stargazers_count,
       forks: repoData.forks_count,
@@ -63,6 +65,7 @@ export class GitHubApiAdapter implements ScraperPort {
     return {
       title,
       description: repoData.description || '',
+      summary,
       rawHtml,
       contentHtml: rawHtml,
       metadata,
@@ -155,6 +158,20 @@ export class GitHubApiAdapter implements ScraperPort {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
+  }
+
+  private extractFirstParagraph(readme: string): string {
+    if (!readme) return '';
+    
+    const lines = readme.split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith('#') && !trimmed.startsWith('!')) {
+        return trimmed;
+      }
+    }
+    
+    return '';
   }
 
   private getHeaders(): Record<string, string> {

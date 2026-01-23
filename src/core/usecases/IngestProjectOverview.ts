@@ -118,6 +118,7 @@ export class IngestProjectOverview {
       zreadUrl,
       title: scrapedData.title,
       description: scrapedData.description,
+      ...(scrapedData.summary && { summary: scrapedData.summary }),
       rawHtml: scrapedData.rawHtml,
       markdown: standardizedMarkdown,
       metadata: scrapedData.metadata,

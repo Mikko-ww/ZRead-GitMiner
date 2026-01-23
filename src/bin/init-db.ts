@@ -56,16 +56,23 @@ async function initDatabase() {
     
     console.log('📝 Creating database tables...');
     
-    const migrationPath = join(__dirname, '../infra/persistence/migrations/0001_init.sql');
-    const migrationSQL = readFileSync(migrationPath, 'utf-8');
+    const migrationsDir = join(__dirname, '../infra/persistence/migrations');
+    const migrationFiles = ['0001_init.sql', '0002_add_summary.sql'];
     
-    const statements = migrationSQL
-      .split('--> statement-breakpoint')
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
-    
-    for (const statement of statements) {
-      db.exec(statement);
+    for (const migrationFile of migrationFiles) {
+      const migrationPath = join(migrationsDir, migrationFile);
+      const migrationSQL = readFileSync(migrationPath, 'utf-8');
+      
+      const statements = migrationSQL
+        .split('--> statement-breakpoint')
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+      
+      for (const statement of statements) {
+        db.exec(statement);
+      }
+      
+      console.log(`✅ Applied migration: ${migrationFile}`);
     }
     
     console.log('✅ Database tables created successfully');

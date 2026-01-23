@@ -29,6 +29,9 @@ export function parseZreadHtml(html: string, githubUrl?: string): ScrapedData {
   
   const description = findText($, ZREAD_SELECTORS.description) || '';
 
+  const firstParagraph = articleContent.find('p').first().text().trim();
+  const summary = firstParagraph || '';
+
   const starsText = $(ZREAD_SELECTORS.metadata.stars).first().text().trim();
   const forksText = $(ZREAD_SELECTORS.metadata.forks).first().text().trim();
   const language = $(ZREAD_SELECTORS.metadata.language).first().text().trim();
@@ -55,6 +58,7 @@ export function parseZreadHtml(html: string, githubUrl?: string): ScrapedData {
   return {
     title,
     description,
+    summary,
     rawHtml: html,
     contentHtml,
     metadata,

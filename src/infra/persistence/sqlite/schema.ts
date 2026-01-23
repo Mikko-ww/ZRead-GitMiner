@@ -6,6 +6,7 @@ export const projects = sqliteTable('projects', {
   zreadUrl: text('zread_url').notNull(),
   title: text('title').notNull(),
   description: text('description').notNull(),
+  summary: text('summary'),
   rawHtml: text('raw_html').notNull(),
   markdown: text('markdown').notNull(),
   contentChecksum: text('content_checksum').notNull().unique(),
