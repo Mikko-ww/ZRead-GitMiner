@@ -1,3 +1,21 @@
+/**
+ * TransformersEmbeddingAdapter.ts
+ * 
+ * Transformers.js 向量嵌入适配器 - 实现 EmbeddingPort 接口
+ * 
+ * 主要职责：
+ * - 使用 Transformers.js 生成文本向量嵌入
+ * - 支持批量处理文本块
+ * - 支持查询文本的向量化
+ * - 管理模型的懒加载和初始化
+ * 
+ * 技术细节：
+ * - 模型：all-MiniLM-L6-v2（384 维向量）
+ * - 池化策略：mean pooling
+ * - 归一化：启用（便于余弦相似度计算）
+ * - 本地运行，无需外部 API
+ */
+
 import { pipeline, env } from '@xenova/transformers';
 import type { EmbeddingPort } from '../../core/ports/EmbeddingPort.js';
 import type { VectorChunk } from '../../core/entities/VectorChunk.js';
@@ -6,6 +24,9 @@ import type { Logger } from '../logging/logger.js';
 env.allowLocalModels = false;
 env.useBrowserCache = false;
 
+/**
+ * Transformers.js 向量嵌入适配器
+ */
 export class TransformersEmbeddingAdapter implements EmbeddingPort {
   private embedder: any = null;
   private isInitialized = false;
@@ -13,6 +34,11 @@ export class TransformersEmbeddingAdapter implements EmbeddingPort {
 
   constructor(private logger: Logger) {}
 
+  /**
+   * 初始化嵌入模型
+   * 
+   * 懒加载策略：只在首次使用时加载模型
+   */
   private async initializeEmbedder(): Promise<void> {
     if (this.isInitialized) {
       return;
@@ -30,6 +56,12 @@ export class TransformersEmbeddingAdapter implements EmbeddingPort {
     }
   }
 
+  /**
+   * 为文本块生成向量嵌入
+   * 
+   * @param chunks - 文本块数组
+   * @returns 带有嵌入的文本块数组
+   */
   async generateEmbeddings(chunks: VectorChunk[]): Promise<VectorChunk[]> {
     await this.initializeEmbedder();
 
@@ -81,6 +113,12 @@ export class TransformersEmbeddingAdapter implements EmbeddingPort {
     return chunksWithEmbeddings;
   }
 
+  /**
+   * 为查询文本生成向量嵌入
+   * 
+   * @param query - 查询文本
+   * @returns 查询向量
+   */
   async generateQueryEmbedding(query: string): Promise<Float32Array> {
     await this.initializeEmbedder();
 

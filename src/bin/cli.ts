@@ -37,7 +37,7 @@ const program = new Command();
 program
   .name('zread-gitminer')
   .description('CLI tool for scraping GitHub project overviews from zread.ai')
-  .version('0.1.0');
+  .version('0.2.0');
 
 program
   .command('ingest')
@@ -105,6 +105,9 @@ program
         console.log(`ID: ${project.id}`);
         console.log(`Title: ${project.title}`);
         console.log(`URL: ${project.githubUrl}`);
+        if (project.summary) {
+          console.log(`Summary: ${project.summary}`);
+        }
         console.log(`Scraped: ${project.scrapedAt.toISOString()}`);
         console.log('---');
       }
@@ -136,6 +139,9 @@ program
       console.log(`ID: ${project.id}`);
       console.log(`Title: ${project.title}`);
       console.log(`Description: ${project.description}`);
+      if (project.summary) {
+        console.log(`Summary: ${project.summary}`);
+      }
       console.log(`GitHub URL: ${project.githubUrl}`);
       console.log(`Zread URL: ${project.zreadUrl}`);
       console.log(`Scraped: ${project.scrapedAt.toISOString()}`);

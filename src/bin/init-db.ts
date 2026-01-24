@@ -1,5 +1,28 @@
 #!/usr/bin/env node
 
+/**
+ * init-db.ts
+ * 
+ * 数据库初始化脚本 - 创建 SQLite 数据库和表结构
+ * 
+ * 主要功能：
+ * - 创建 SQLite 数据库文件
+ * - 加载 sqlite-vec 扩展（向量搜索支持）
+ * - 执行数据库迁移脚本创建表结构
+ * - 创建向量索引虚拟表
+ * - 验证表创建成功
+ * 
+ * 使用方式：
+ * ```bash
+ * npm run init-db
+ * ```
+ * 
+ * 注意事项：
+ * - 如果数据库已存在，会跳过表创建
+ * - 如果 vec_chunks 表不存在，会自动创建
+ * - 数据库路径从配置文件读取
+ */
+
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -10,10 +33,25 @@ import { loadConfig } from '../config/index.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+/**
+ * 表行接口 - 用于类型安全的查询结果
+ */
 interface TableRow {
   name: string;
 }
 
+/**
+ * 初始化数据库
+ * 
+ * 执行流程：
+ * 1. 加载配置获取数据库路径
+ * 2. 创建数据库连接
+ * 3. 加载 sqlite-vec 扩展
+ * 4. 检查表是否已存在
+ * 5. 执行迁移脚本创建表
+ * 6. 创建向量索引虚拟表
+ * 7. 验证并关闭连接
+ */
 async function initDatabase() {
   console.log('🔧 Initializing database...');
   

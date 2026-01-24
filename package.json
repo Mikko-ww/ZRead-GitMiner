@@ -1,6 +1,6 @@
 {
   "name": "zread-gitminer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scrape GitHub project overviews from zread.ai, standardize to Markdown, and prepare for RAG vectorization",
   "type": "module",
   "main": "./dist/index.js",
