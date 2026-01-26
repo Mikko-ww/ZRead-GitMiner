@@ -53,7 +53,7 @@ src/
 - ✅ **向量搜索**：使用 sqlite-vec 进行语义搜索
 - ✅ **查询 API**：检索和搜索存储的项目数据
 - ✅ **导出**：导出项目 Markdown 到文件（单个或批量）
-- ✅ **CLI**：11 个项目管理命令
+- ✅ **CLI**：12 个项目管理命令
 - ✅ **SDK**：功能完整的 TypeScript SDK
 - ✅ **低耦合**：具有清晰边界的模块化设计
 
@@ -187,6 +187,9 @@ npm run cli list [--limit 10] [--offset 0]
 
 # 获取项目详情
 npm run cli get <项目ID或URL>
+
+# 获取项目摘要（仅显示 summary）
+npm run cli summary <项目ID或URL>
 
 # 删除项目
 npm run cli delete <项目ID>

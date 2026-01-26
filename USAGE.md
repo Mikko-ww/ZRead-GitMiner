@@ -212,7 +212,7 @@ Some projects have better documentation in specific languages:
 
 ### CLI Usage
 
-The CLI provides 8 commands for managing projects:
+The CLI provides 12 commands for managing projects:
 
 #### 1. Ingest a Single Project
 
@@ -322,7 +322,29 @@ Metadata:
 }
 ```
 
-#### 5. Delete a Project
+#### 5. Get Project Summary
+
+Retrieve only the project summary (without full details):
+
+```bash
+npm run cli summary <id-or-url>
+
+# Examples
+npm run cli summary proj_abc123xyz
+npm run cli summary https://github.com/facebook/react
+```
+
+**Output:**
+```
+React is a JavaScript library for building user interfaces. It lets you compose complex UIs from small and isolated pieces of code called "components".
+```
+
+**Note:** If the project doesn't exist or has no summary, it will display:
+```
+Project not found or summary not available
+```
+
+#### 6. Delete a Project
 
 Remove a project and its associated data:
 
@@ -338,7 +360,7 @@ npm run cli delete proj_abc123xyz
 ✓ Project deleted: proj_abc123xyz
 ```
 
-#### 6. Check Job Status
+#### 7. Check Job Status
 
 Monitor the status of a queued job:
 
@@ -355,7 +377,7 @@ npm run cli job-status job_abc123
 - `completed` - Job finished successfully
 - `failed` - Job encountered an error
 
-#### 7. Prepare RAG Artifacts
+#### 8. Prepare RAG Artifacts
 
 Generate text chunks and prepare for vector embeddings:
 
@@ -373,7 +395,7 @@ Preparing RAG artifacts for project: proj_abc123xyz
 ✓ RAG artifacts prepared
 ```
 
-#### 8. Start Worker Process
+#### 9. Start Worker Process
 
 Run background worker to process queued jobs:
 
@@ -388,7 +410,7 @@ Worker started, processing jobs...
 [INFO] Job completed: job_abc123
 ```
 
-#### 9. Export Project Markdown
+#### 10. Export Project Markdown
 
 Export a single project's markdown to a file:
 
@@ -421,7 +443,7 @@ updated_at: 2024-01-15T10:30:00.000Z
 [Project markdown content...]
 ```
 
-#### 10. Export All Projects
+#### 11. Export All Projects
 
 Export all projects to a directory:
 
@@ -442,7 +464,7 @@ Exporting all projects to: ./exports
   - Failed: 0
 ```
 
-#### 11. Export Multiple Projects
+#### 12. Export Multiple Projects
 
 Export specific projects in batch:
 

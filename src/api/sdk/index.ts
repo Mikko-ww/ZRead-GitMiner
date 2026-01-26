@@ -124,6 +124,23 @@ export class ZReadGitMinerSDK {
   }
 
   /**
+   * 根据 ID 或 URL 获取项目的 summary
+   * 
+   * @param idOrUrl - 项目 ID 或 GitHub URL
+   * @returns summary 字符串，不存在时返回 null
+   * 
+   * @example
+   * const summary = await sdk.getProjectSummary('https://github.com/facebook/react');
+   */
+  async getProjectSummary(idOrUrl: string): Promise<string | null> {
+    const project = idOrUrl.startsWith('http')
+      ? await this.container.projectRepository.findByGithubUrl(idOrUrl)
+      : await this.container.projectRepository.findById(idOrUrl);
+    
+    return project?.summary || null;
+  }
+
+  /**
    * 列出所有项目
    * 
    * @param options - 查询选项（分页、排序等）

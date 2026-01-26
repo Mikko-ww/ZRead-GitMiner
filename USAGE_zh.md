@@ -212,7 +212,7 @@ npm run cli ingest https://github.com/ant-design/ant-design
 
 ### CLI 使用
 
-CLI 提供 8 个命令来管理项目：
+CLI 提供 12 个命令来管理项目：
 
 #### 1. 抓取单个项目
 
@@ -323,7 +323,29 @@ Metadata:
 }
 ```
 
-#### 5. 删除项目
+#### 5. 获取项目摘要
+
+仅获取项目的摘要信息（不显示完整详情）：
+
+```bash
+npm run cli summary <id-or-url>
+
+# 示例
+npm run cli summary proj_abc123xyz
+npm run cli summary https://github.com/facebook/react
+```
+
+**输出：**
+```
+React is a JavaScript library for building user interfaces. It lets you compose complex UIs from small and isolated pieces of code called "components".
+```
+
+**注意：** 如果项目不存在或没有摘要，将显示：
+```
+Project not found or summary not available
+```
+
+#### 6. 删除项目
 
 删除项目及其关联数据：
 
@@ -339,7 +361,7 @@ npm run cli delete proj_abc123xyz
 ✓ Project deleted: proj_abc123xyz
 ```
 
-#### 6. 检查作业状态
+#### 7. 检查作业状态
 
 监控排队作业的状态：
 
@@ -356,7 +378,7 @@ npm run cli job-status job_abc123
 - `completed` - 作业成功完成
 - `failed` - 作业遇到错误
 
-#### 7. 准备 RAG 工件
+#### 8. 准备 RAG 工件
 
 生成文本块并准备向量嵌入：
 
@@ -374,7 +396,7 @@ Preparing RAG artifacts for project: proj_abc123xyz
 ✓ RAG artifacts prepared
 ```
 
-#### 8. 启动 Worker 进程
+#### 9. 启动 Worker 进程
 
 运行后台 worker 处理排队的作业：
 
@@ -389,7 +411,7 @@ Worker started, processing jobs...
 [INFO] Job completed: job_abc123
 ```
 
-#### 9. 导出项目 Markdown
+#### 10. 导出项目 Markdown
 
 将单个项目的 markdown 导出到文件：
 
@@ -422,7 +444,7 @@ updated_at: 2024-01-15T10:30:00.000Z
 [项目 markdown 内容...]
 ```
 
-#### 10. 导出所有项目
+#### 11. 导出所有项目
 
 将所有项目导出到目录：
 
@@ -443,7 +465,7 @@ Exporting all projects to: ./exports
   - Failed: 0
 ```
 
-#### 11. 批量导出多个项目
+#### 12. 批量导出多个项目
 
 批量导出指定项目：
 

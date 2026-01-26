@@ -53,7 +53,7 @@ src/
 - ✅ **Vector Search**: Semantic search using sqlite-vec
 - ✅ **Query API**: Retrieve and search stored project data
 - ✅ **Export**: Export project markdown to files (single or batch)
-- ✅ **CLI**: 11 commands for project management
+- ✅ **CLI**: 12 commands for project management
 - ✅ **SDK**: Full-featured TypeScript SDK
 - ✅ **Low Coupling**: Modular design with clear boundaries
 
@@ -187,6 +187,9 @@ npm run cli list [--limit 10] [--offset 0]
 
 # Get project details
 npm run cli get <project-id-or-url>
+
+# Get project summary (only display summary)
+npm run cli summary <project-id-or-url>
 
 # Delete a project
 npm run cli delete <project-id>

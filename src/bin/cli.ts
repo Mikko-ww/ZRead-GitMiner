@@ -3,19 +3,20 @@
 /**
  * cli.ts
  * 
- * 命令行界面（CLI）入口 - 提供 11 个命令用于项目管理
+ * 命令行界面（CLI）入口 - 提供 12 个命令用于项目管理
  * 
  * 可用命令：
  * 1. ingest <url>           - 抓取单个 GitHub 项目
  * 2. batch <file>           - 批量抓取项目（从文件读取 URL 列表）
  * 3. list                   - 列出所有已抓取的项目
  * 4. get <id-or-url>        - 查看项目详情
- * 5. delete <id>            - 删除项目
- * 6. job-status <job-id>    - 查看任务状态
- * 7. prepare-rag [id]       - 准备 RAG 数据（单个或全部项目）
- * 8. export <id-or-url>     - 导出项目为 Markdown 文件
- * 9. export-all             - 导出所有项目
- * 10. export-batch          - 批量导出项目
+ * 5. summary <id-or-url>    - 获取项目摘要
+ * 6. delete <id>            - 删除项目
+ * 7. job-status <job-id>    - 查看任务状态
+ * 8. prepare-rag [id]       - 准备 RAG 数据（单个或全部项目）
+ * 9. export <id-or-url>     - 导出项目为 Markdown 文件
+ * 10. export-all            - 导出所有项目
+ * 11. export-batch          - 批量导出项目
  * 
  * 使用方式：
  * - 开发环境：npm run cli <command> [options]
@@ -150,6 +151,29 @@ program
       console.log(JSON.stringify(project.metadata, null, 2));
     } catch (error) {
       console.error('✗ Failed to get project:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('summary')
+  .description('Get project summary by ID or URL')
+  .argument('<id-or-url>', 'Project ID or GitHub URL')
+  .action(async (idOrUrl: string) => {
+    const sdk = createSDK();
+    try {
+      const summary = await sdk.getProjectSummary(idOrUrl);
+
+      if (!summary) {
+        console.log('Project not found or summary not available');
+        return;
+      }
+
+      console.log(summary);
+    } catch (error) {
+      console.error('✗ Failed to get summary:', (error as Error).message);
       process.exit(1);
     } finally {
       await sdk.close();
