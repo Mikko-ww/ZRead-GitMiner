@@ -37,6 +37,7 @@ import type { Container } from '../../composition/container.js';
 import type { ProjectOverview } from '../../core/entities/ProjectOverview.js';
 import type { JobStatus } from '../../core/entities/ScrapingJob.js';
 import type { ListOptions } from '../../core/ports/RepositoryPort.js';
+import type { QueueStats, FailedJobInfo } from '../../core/ports/QueuePort.js';
 import type { VectorSearchResult } from '../../core/ports/VectorIndexPort.js';
 import type { ExportResult } from '../../core/usecases/ExportProjectMarkdown.js';
 
@@ -101,6 +102,46 @@ export class ZReadGitMinerSDK {
    */
   async cancelJob(jobId: string): Promise<void> {
     return await this.container.queue.cancelJob(jobId);
+  }
+
+  /**
+   * 获取队列统计信息
+   * 
+   * @returns 队列统计数据
+   * 
+   * @example
+   * const stats = await sdk.getQueueStats();
+   * console.log(`Total jobs: ${stats.total}`);
+   * console.log(`Success rate: ${stats.successRate}%`);
+   */
+  async getQueueStats(): Promise<QueueStats> {
+    return await this.container.queue.getQueueStats();
+  }
+
+  /**
+   * 获取所有失败的任务
+   * 
+   * @returns 失败任务列表
+   * 
+   * @example
+   * const failedJobs = await sdk.getFailedJobs();
+   * console.log(`Found ${failedJobs.length} failed jobs`);
+   */
+  async getFailedJobs(): Promise<FailedJobInfo[]> {
+    return await this.container.queue.getFailedJobs();
+  }
+
+  /**
+   * 重试所有失败的任务
+   * 
+   * @returns 重试的任务数量
+   * 
+   * @example
+   * const retriedCount = await sdk.retryFailedJobs();
+   * console.log(`Retried ${retriedCount} jobs`);
+   */
+  async retryFailedJobs(): Promise<number> {
+    return await this.container.queue.retryFailedJobs();
   }
 
   /**

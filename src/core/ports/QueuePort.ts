@@ -17,6 +17,50 @@
 import type { JobStatus } from '../entities/ScrapingJob.js';
 
 /**
+ * 队列统计信息
+ */
+export interface QueueStats {
+  /** 等待中的任务 */
+  waiting: number;
+  /** 暂停的任务 */
+  paused: number;
+  /** 正在处理的任务 */
+  active: number;
+  /** 已完成的任务 */
+  completed: number;
+  /** 失败的任务 */
+  failed: number;
+  /** 延迟的任务 */
+  delayed: number;
+  /** 优先级任务 */
+  prioritized: number;
+  /** 等待子任务的任务 */
+  'waiting-children': number;
+  /** 总任务数 */
+  total: number;
+  /** 成功率 (%) */
+  successRate: number;
+  /** 失败率 (%) */
+  failureRate: number;
+}
+
+/**
+ * 失败任务信息
+ */
+export interface FailedJobInfo {
+  /** 任务 ID */
+  jobId: string;
+  /** GitHub URL */
+  githubUrl: string;
+  /** 失败原因 */
+  failedReason?: string;
+  /** 尝试次数 */
+  attemptsMade: number;
+  /** 失败时间 */
+  failedAt?: Date;
+}
+
+/**
  * 任务队列接口
  */
 export interface QueuePort {
@@ -50,4 +94,25 @@ export interface QueuePort {
    * @param jobId - 任务 ID
    */
   cancelJob(jobId: string): Promise<void>;
+  
+  /**
+   * 获取队列统计信息
+   * 
+   * @returns 队列统计数据
+   */
+  getQueueStats(): Promise<QueueStats>;
+  
+  /**
+   * 获取所有失败的任务
+   * 
+   * @returns 失败任务列表
+   */
+  getFailedJobs(): Promise<FailedJobInfo[]>;
+  
+  /**
+   * 重试所有失败的任务
+   * 
+   * @returns 重试的任务数量
+   */
+  retryFailedJobs(): Promise<number>;
 }

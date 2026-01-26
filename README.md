@@ -53,7 +53,8 @@ src/
 - ✅ **Vector Search**: Semantic search using sqlite-vec
 - ✅ **Query API**: Retrieve and search stored project data
 - ✅ **Export**: Export project markdown to files (single or batch)
-- ✅ **CLI**: 12 commands for project management
+- ✅ **Queue Management**: Monitor queue statistics and manage failed jobs
+- ✅ **CLI**: 14 commands for project management
 - ✅ **SDK**: Full-featured TypeScript SDK
 - ✅ **Low Coupling**: Modular design with clear boundaries
 
@@ -196,6 +197,15 @@ npm run cli delete <project-id>
 
 # Check job status
 npm run cli job-status <job-id>
+
+# Display queue statistics
+npm run cli queue-stats
+
+# List all failed jobs
+npm run cli failed-jobs
+
+# Retry all failed jobs
+npm run cli retry-failed
 
 # Prepare RAG artifacts
 npm run cli prepare-rag [project-id]
@@ -346,7 +356,7 @@ npm run init-db       # Initialize database
 - **Lines of Code**: ~3,000+
 - **Dependencies**: 35+
 - **Test Files**: 5
-- **CLI Commands**: 8
+- **CLI Commands**: 14
 - **Build Time**: < 5 seconds
 - **TypeScript Errors**: 0
 

@@ -53,7 +53,8 @@ src/
 - ✅ **向量搜索**：使用 sqlite-vec 进行语义搜索
 - ✅ **查询 API**：检索和搜索存储的项目数据
 - ✅ **导出**：导出项目 Markdown 到文件（单个或批量）
-- ✅ **CLI**：12 个项目管理命令
+- ✅ **队列管理**：监控队列统计信息并管理失败的作业
+- ✅ **CLI**：14 个项目管理命令
 - ✅ **SDK**：功能完整的 TypeScript SDK
 - ✅ **低耦合**：具有清晰边界的模块化设计
 
@@ -196,6 +197,15 @@ npm run cli delete <项目ID>
 
 # 检查作业状态
 npm run cli job-status <作业ID>
+
+# 显示队列统计信息
+npm run cli queue-stats
+
+# 列出所有失败的作业
+npm run cli failed-jobs
+
+# 重试所有失败的作业
+npm run cli retry-failed
 
 # 准备 RAG 工件
 npm run cli prepare-rag [项目ID]
@@ -346,7 +356,7 @@ npm run init-db       # 初始化数据库
 - **代码行数**：约 3,000+
 - **依赖项**：35+
 - **测试文件**：5
-- **CLI 命令**：8
+- **CLI 命令**：14
 - **构建时间**：< 5 秒
 - **TypeScript 错误**：0
 
