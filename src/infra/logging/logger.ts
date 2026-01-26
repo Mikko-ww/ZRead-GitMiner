@@ -99,8 +99,16 @@ class ConsoleLogger implements Logger {
       ...(error && { error: { message: error.message, stack: error.stack } }),
     };
 
-    console.log(JSON.stringify(logEntry));
+
+    // console 判断是否存在对应等级函数，如果存在的话
+    if (console[level]) {
+      console[level](JSON.stringify(logEntry));
+    } else {
+      console.log(JSON.stringify(logEntry));
+    }
+
   }
+
 
   debug(message: string, context?: LogContext): void {
     this.log('debug', message, context);

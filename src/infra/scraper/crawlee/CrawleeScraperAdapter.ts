@@ -16,7 +16,7 @@
  * - 自动处理超时和速率限制错误
  */
 
-import { PlaywrightCrawler } from 'crawlee';
+import { PlaywrightCrawler, log} from 'crawlee';
 import type { ScraperPort, ScrapedData } from '../../../core/ports/ScraperPort.js';
 import { buildZreadUrl } from '../../../platforms/zread/selectors.js';
 import { parseZreadHtml } from '../../../platforms/zread/parser.js';
@@ -53,7 +53,7 @@ export class CrawleeScraperAdapter implements ScraperPort {
       : 'en-US,en;q=0.9';
 
     this.logger.info('Initializing crawler', { language, locale });
-
+    log.setLevel(log.LEVELS.WARNING);
     this.crawler = new PlaywrightCrawler({
       launchContext: {
         launchOptions: {
