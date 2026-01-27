@@ -54,7 +54,7 @@ src/
 - ✅ **查询 API**：检索和搜索存储的项目数据
 - ✅ **导出**：导出项目 Markdown 到文件（单个或批量）
 - ✅ **队列管理**：监控队列统计信息并管理失败的作业
-- ✅ **CLI**：14 个项目管理命令
+- ✅ **CLI**：16 个项目管理命令
 - ✅ **SDK**：功能完整的 TypeScript SDK
 - ✅ **低耦合**：具有清晰边界的模块化设计
 
@@ -117,6 +117,7 @@ SCRAPER_TIMEOUT=30000
 SCRAPER_MAX_RETRIES=3
 SCRAPER_HEADLESS=true
 SCRAPER_LANGUAGE=zh              # 语言：'en'（英文）或 'zh'（中文）
+SCRAPER_MAX_CONCURRENCY=1        # Crawlee 最大并发数（批量处理时保持为 1）
 
 # GitHub API（可选 - 用于直接从 GitHub 抓取）
 GITHUB_TOKEN=your_github_token_here
@@ -186,6 +187,9 @@ npm run cli batch ./urls.txt
 # 列出项目
 npm run cli list [--limit 10] [--offset 0]
 
+# 统计项目总数
+npm run cli count
+
 # 获取项目详情
 npm run cli get <项目ID或URL>
 
@@ -206,6 +210,9 @@ npm run cli failed-jobs
 
 # 重试所有失败的作业
 npm run cli retry-failed
+
+# 清除队列中的所有任务
+npm run cli clear-queue
 
 # 准备 RAG 工件
 npm run cli prepare-rag [项目ID]
@@ -356,7 +363,7 @@ npm run init-db       # 初始化数据库
 - **代码行数**：约 3,000+
 - **依赖项**：35+
 - **测试文件**：5
-- **CLI 命令**：14
+- **CLI 命令**：16
 - **构建时间**：< 5 秒
 - **TypeScript 错误**：0
 

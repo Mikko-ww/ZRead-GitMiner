@@ -9,17 +9,19 @@
  * 1. ingest <url>           - 抓取单个 GitHub 项目
  * 2. batch <file>           - 批量抓取项目（从文件读取 URL 列表）
  * 3. list                   - 列出所有已抓取的项目
- * 4. get <id-or-url>        - 查看项目详情
- * 5. summary <id-or-url>    - 获取项目摘要
- * 6. delete <id>            - 删除项目
- * 7. job-status <job-id>    - 查看任务状态
- * 8. queue-stats            - 显示队列统计信息
- * 9. failed-jobs            - 列出所有失败的任务
- * 10. retry-failed          - 重试所有失败的任务
- * 11. prepare-rag [id]      - 准备 RAG 数据（单个或全部项目）
- * 12. export <id-or-url>    - 导出项目为 Markdown 文件
- * 13. export-all            - 导出所有项目
- * 14. export-batch          - 批量导出项目
+ * 4. count                  - 显示数据库中的项目总数
+ * 5. get <id-or-url>        - 查看项目详情
+ * 6. summary <id-or-url>    - 获取项目摘要
+ * 7. delete <id>            - 删除项目
+ * 8. job-status <job-id>    - 查看任务状态
+ * 9. queue-stats            - 显示队列统计信息
+ * 10. failed-jobs           - 列出所有失败的任务
+ * 11. retry-failed          - 重试所有失败的任务
+ * 12. clear-queue           - 清除队列中的所有任务
+ * 13. prepare-rag [id]      - 准备 RAG 数据（单个或全部项目）
+ * 14. export <id-or-url>    - 导出项目为 Markdown 文件
+ * 15. export-all            - 导出所有项目
+ * 16. export-batch          - 批量导出项目
  * 
  * 使用方式：
  * - 开发环境：npm run cli <command> [options]
@@ -117,6 +119,22 @@ program
       }
     } catch (error) {
       console.error('✗ Failed to list projects:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('count')
+  .description('Display total number of projects in database')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const count = await sdk.countProjects();
+      console.log(`\n📊 Total projects in database: ${count}\n`);
+    } catch (error) {
+      console.error('✗ Failed to count projects:', (error as Error).message);
       process.exit(1);
     } finally {
       await sdk.close();
@@ -331,6 +349,35 @@ program
       
     } catch (error) {
       console.error('✗ Failed to retry jobs:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('clear-queue')
+  .description('Clear all jobs from the queue')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const stats = await sdk.getQueueStats();
+      const totalJobs = stats.total;
+      
+      if (totalJobs === 0) {
+        console.log('\n✓ Queue is already empty\n');
+        return;
+      }
+      
+      console.log(`\n⚠️  Warning: This will clear ${totalJobs} job(s) from the queue.`);
+      console.log('This includes waiting, active, completed, and failed jobs.\n');
+      
+      const clearedCount = await sdk.clearAllJobs();
+      
+      console.log(`✓ Successfully cleared ${clearedCount} job(s) from the queue\n`);
+      
+    } catch (error) {
+      console.error('✗ Failed to clear queue:', (error as Error).message);
       process.exit(1);
     } finally {
       await sdk.close();

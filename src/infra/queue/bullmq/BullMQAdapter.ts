@@ -53,8 +53,8 @@ export class BullMQAdapter implements QueuePort {
           delay: 5000,
         },
         removeOnComplete: {
-          count: 100,
-          age: 24 * 3600,
+          count: 1000,
+          age: 7 * 24 * 3600,
         },
         removeOnFail: {
           count: 1000,
@@ -217,6 +217,19 @@ export class BullMQAdapter implements QueuePort {
     this.logger.info('Failed jobs retried', { retriedCount, totalFailed: failedJobs.length });
     
     return retriedCount;
+  }
+
+  async clearAllJobs(): Promise<number> {
+    const counts = await this.queue.getJobCounts();
+    const totalBefore = Object.values(counts).reduce((sum, count) => sum + count, 0);
+    
+    await this.queue.drain();
+    await this.queue.clean(0, 0, 'completed');
+    await this.queue.clean(0, 0, 'failed');
+    
+    this.logger.info('All jobs cleared', { clearedCount: totalBefore });
+    
+    return totalBefore;
   }
 
   async close(): Promise<void> {

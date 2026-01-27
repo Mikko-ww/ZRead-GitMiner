@@ -145,6 +145,19 @@ export class ZReadGitMinerSDK {
   }
 
   /**
+   * 清除所有任务
+   * 
+   * @returns 清除的任务数量
+   * 
+   * @example
+   * const clearedCount = await sdk.clearAllJobs();
+   * console.log(`Cleared ${clearedCount} jobs`);
+   */
+  async clearAllJobs(): Promise<number> {
+    return await this.container.queue.clearAllJobs();
+  }
+
+  /**
    * 根据 ID 获取项目
    * 
    * @param projectId - 项目 ID
@@ -192,6 +205,19 @@ export class ZReadGitMinerSDK {
    */
   async listProjects(options: ListOptions = {}): Promise<ProjectOverview[]> {
     return await this.container.projectRepository.list(options);
+  }
+
+  /**
+   * 获取项目总数
+   * 
+   * @returns 项目总数
+   * 
+   * @example
+   * const count = await sdk.countProjects();
+   * console.log(`Total projects: ${count}`);
+   */
+  async countProjects(): Promise<number> {
+    return await this.container.projectRepository.count();
   }
 
   /**

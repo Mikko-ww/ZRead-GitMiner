@@ -115,4 +115,11 @@ export interface QueuePort {
    * @returns 重试的任务数量
    */
   retryFailedJobs(): Promise<number>;
+  
+  /**
+   * 清除所有任务（包括等待、活动、完成、失败等所有状态的任务）
+   * 
+   * @returns 清除的任务数量
+   */
+  clearAllJobs(): Promise<number>;
 }

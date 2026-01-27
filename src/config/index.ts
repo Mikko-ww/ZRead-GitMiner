@@ -47,6 +47,7 @@ const configSchema = z.object({
     maxRetries: z.number().default(3), // 最大重试次数
     headless: z.boolean().default(true), // 无头浏览器模式
     language: z.enum(['en', 'zh']).default('en'), // 抓取语言：英文或中文
+    maxConcurrency: z.number().default(1), // Crawlee 最大并发数（建议设为 1）
   }),
   // 任务队列配置
   queue: z.object({
@@ -99,6 +100,7 @@ export function loadConfig(): Config {
       maxRetries: process.env.SCRAPER_MAX_RETRIES ? parseInt(process.env.SCRAPER_MAX_RETRIES) : undefined,
       headless: process.env.SCRAPER_HEADLESS !== 'false',
       language: (process.env.SCRAPER_LANGUAGE === 'zh' ? 'zh' : 'en') as 'en' | 'zh',
+      maxConcurrency: process.env.SCRAPER_MAX_CONCURRENCY ? parseInt(process.env.SCRAPER_MAX_CONCURRENCY) : undefined,
     },
     queue: {
       concurrency: process.env.QUEUE_CONCURRENCY ? parseInt(process.env.QUEUE_CONCURRENCY) : undefined,

@@ -1,22 +1,5 @@
-/**
- * CrawleeScraperAdapter.ts
- * 
- * Crawlee 爬虫适配器 - 实现 ScraperPort 接口
- * 
- * 主要职责：
- * - 使用 Playwright 爬取 zread.ai 页面
- * - 支持多语言内容抓取（中文/英文）
- * - 处理动态内容加载
- * - 错误处理和重试
- * 
- * 技术细节：
- * - 使用 Crawlee + Playwright 进行动态页面爬取
- * - 懒加载策略：只在首次使用时初始化爬虫
- * - 支持配置浏览器语言和 HTTP 头
- * - 自动处理超时和速率限制错误
- */
-
-import { PlaywrightCrawler, log} from 'crawlee';
+import { PlaywrightCrawler, log, Configuration } from 'crawlee';
+import { randomUUID } from 'crypto';
 import type { ScraperPort, ScrapedData } from '../../../core/ports/ScraperPort.js';
 import { buildZreadUrl } from '../../../platforms/zread/selectors.js';
 import { parseZreadHtml } from '../../../platforms/zread/parser.js';
@@ -24,43 +7,48 @@ import { PageTimeoutError, RateLimitError } from '../../../core/errors/ScraperEr
 import type { Logger } from '../../logging/logger.js';
 import type { Config } from '../../../config/index.js';
 
-/**
- * Crawlee 爬虫适配器实现
- */
 export class CrawleeScraperAdapter implements ScraperPort {
-  private crawler: PlaywrightCrawler | null = null;
-  private isInitialized = false;
-  private scrapedData: ScrapedData | null = null;
-  private scrapeError: Error | null = null;
-  private currentGithubUrl: string | null = null;
-
   constructor(
     private config: Config,
     private logger: Logger
   ) {
-    this.logger.debug('CrawleeScraperAdapter created (crawler will be initialized on first use)');
+    log.setLevel(log.LEVELS.WARNING);
+    this.logger.debug('CrawleeScraperAdapter created');
   }
 
-  private initializeCrawler(): void {
-    if (this.isInitialized) {
-      return;
-    }
-
+  async scrape(githubUrl: string): Promise<ScrapedData> {
+    const zreadUrl = buildZreadUrl(githubUrl);
     const language = this.config.scraper.language;
     const locale = language === 'zh' ? 'zh-CN' : 'en-US';
     const acceptLanguage = language === 'zh' 
       ? 'zh-CN,zh;q=0.9,en;q=0.8' 
       : 'en-US,en;q=0.9';
+    
+    const storageId = `scrape-${randomUUID()}`;
+    
+    this.logger.info('Starting scrape', { githubUrl, zreadUrl, language, storageId });
 
-    this.logger.info('Initializing crawler', { language, locale });
-    log.setLevel(log.LEVELS.WARNING);
-    this.crawler = new PlaywrightCrawler({
+    let scrapedData: ScrapedData | null = null;
+    let scrapeError: Error | null = null;
+
+    const crawlerConfig = new Configuration({
+      persistStorage: false,
+      storageClientOptions: {
+        localDataDirectory: `/tmp/crawlee-storage-${storageId}`,
+      },
+    });
+
+    const crawler = new PlaywrightCrawler({
       launchContext: {
         launchOptions: {
           headless: this.config.scraper.headless,
           locale,
         },
       },
+      maxConcurrency: 1,
+      maxRequestsPerCrawl: 1,
+      maxRequestRetries: this.config.scraper.maxRetries,
+      requestHandlerTimeoutSecs: this.config.scraper.timeout / 1000,
       preNavigationHooks: [
         async ({ page }) => {
           await page.setExtraHTTPHeaders({
@@ -69,31 +57,26 @@ export class CrawleeScraperAdapter implements ScraperPort {
           });
         },
       ],
-      requestHandlerTimeoutSecs: this.config.scraper.timeout / 1000,
-      maxRequestRetries: this.config.scraper.maxRetries,
       requestHandler: async ({ page, request }) => {
         try {
           const childLogger = this.logger.child({ url: request.url, language });
           
-          // Wait for domcontentloaded first (faster than networkidle)
           await page.waitForLoadState('domcontentloaded', { 
             timeout: this.config.scraper.timeout 
           });
           
-          // Then wait a bit for dynamic content to load
           await page.waitForTimeout(2000);
 
           const html = await page.content();
-          this.scrapedData = parseZreadHtml(html, this.currentGithubUrl || undefined);
+          scrapedData = parseZreadHtml(html, githubUrl);
 
           childLogger.info('Scrape successful', { 
-            titleLength: this.scrapedData.title.length,
+            titleLength: scrapedData.title.length,
             htmlSize: html.length,
             language
           });
         } catch (err: any) {
-          this.scrapeError = err;
-          
+          scrapeError = err;  
           if (err.name === 'TimeoutError') {
             throw new PageTimeoutError(request.url, this.config.scraper.timeout);
           }
@@ -107,51 +90,35 @@ export class CrawleeScraperAdapter implements ScraperPort {
       },
       failedRequestHandler: async ({ request }, error) => {
         this.logger.error('Scrape failed', error, { url: request.url, language });
-        this.scrapeError = error;
+        scrapeError = error;
       },
-    });
+    }, crawlerConfig);
 
-    this.isInitialized = true;
-    this.logger.info('Crawler initialized successfully');
-  }
-
-  async scrape(githubUrl: string): Promise<ScrapedData> {
-    this.initializeCrawler();
-    
-    const zreadUrl = buildZreadUrl(githubUrl);
-    const language = this.config.scraper.language;
-    
-    this.logger.info('Starting scrape', { githubUrl, zreadUrl, language });
-
-    this.scrapedData = null;
-    this.scrapeError = null;
-    this.currentGithubUrl = githubUrl;
-
-    await this.crawler!.run([zreadUrl]);
-
-    if (this.scrapeError) {
-      throw this.scrapeError;
+    try {
+      await crawler.run([zreadUrl]);
+      await crawler.teardown();
+    } catch (error: any) {
+      this.logger.error('Crawler run failed', error, { githubUrl, zreadUrl });
+      try {
+        await crawler.teardown();
+      } catch (teardownError) {
+        this.logger.error('Crawler teardown failed', teardownError as Error);
+      }
+      throw error;
     }
 
-    if (!this.scrapedData) {
+    if (scrapeError) {
+      throw scrapeError;
+    }
+
+    if (!scrapedData) {
       throw new Error('Scraping completed but no data was collected');
     }
 
-    return this.scrapedData;
+    return scrapedData;
   }
 
   async close(): Promise<void> {
-    if (!this.isInitialized || !this.crawler) {
-      this.logger.debug('Crawler was never initialized, skipping teardown');
-      return;
-    }
-
-    try {
-      await this.crawler.teardown();
-      this.logger.info('Crawler closed successfully');
-    } catch (error: any) {
-      this.logger.error('Crawler teardown failed', error);
-      throw error;
-    }
+    this.logger.debug('CrawleeScraperAdapter close called (no-op, crawlers are per-request)');
   }
 }
