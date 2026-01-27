@@ -53,7 +53,8 @@ src/
 - ✅ **Vector Search**: Semantic search using sqlite-vec
 - ✅ **Query API**: Retrieve and search stored project data
 - ✅ **Export**: Export project markdown to files (single or batch)
-- ✅ **CLI**: 11 commands for project management
+- ✅ **Queue Management**: Monitor queue statistics and manage failed jobs
+- ✅ **CLI**: 16 commands for project management
 - ✅ **SDK**: Full-featured TypeScript SDK
 - ✅ **Low Coupling**: Modular design with clear boundaries
 
@@ -116,6 +117,7 @@ SCRAPER_TIMEOUT=30000
 SCRAPER_MAX_RETRIES=3
 SCRAPER_HEADLESS=true
 SCRAPER_LANGUAGE=en              # Language: 'en' (English) or 'zh' (Chinese)
+SCRAPER_MAX_CONCURRENCY=1        # Crawlee max concurrency (keep at 1 for batch processing)
 
 # GitHub API (optional - for direct GitHub scraping)
 GITHUB_TOKEN=your_github_token_here
@@ -185,14 +187,32 @@ npm run cli batch ./urls.txt
 # List projects
 npm run cli list [--limit 10] [--offset 0]
 
+# Count total projects
+npm run cli count
+
 # Get project details
 npm run cli get <project-id-or-url>
+
+# Get project summary (only display summary)
+npm run cli summary <project-id-or-url>
 
 # Delete a project
 npm run cli delete <project-id>
 
 # Check job status
 npm run cli job-status <job-id>
+
+# Display queue statistics
+npm run cli queue-stats
+
+# List all failed jobs
+npm run cli failed-jobs
+
+# Retry all failed jobs
+npm run cli retry-failed
+
+# Clear all jobs from queue
+npm run cli clear-queue
 
 # Prepare RAG artifacts
 npm run cli prepare-rag [project-id]
@@ -343,7 +363,7 @@ npm run init-db       # Initialize database
 - **Lines of Code**: ~3,000+
 - **Dependencies**: 35+
 - **Test Files**: 5
-- **CLI Commands**: 8
+- **CLI Commands**: 16
 - **Build Time**: < 5 seconds
 - **TypeScript Errors**: 0
 

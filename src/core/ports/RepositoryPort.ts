@@ -37,6 +37,9 @@ export interface ProjectRepository {
   
   /** 删除项目 */
   delete(id: string): Promise<void>;
+  
+  /** 获取项目总数 */
+  count(): Promise<number>;
 }
 
 /**

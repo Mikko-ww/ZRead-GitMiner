@@ -3,19 +3,25 @@
 /**
  * cli.ts
  * 
- * 命令行界面（CLI）入口 - 提供 11 个命令用于项目管理
+ * 命令行界面（CLI）入口 - 提供 13 个命令用于项目管理
  * 
  * 可用命令：
  * 1. ingest <url>           - 抓取单个 GitHub 项目
  * 2. batch <file>           - 批量抓取项目（从文件读取 URL 列表）
  * 3. list                   - 列出所有已抓取的项目
- * 4. get <id-or-url>        - 查看项目详情
- * 5. delete <id>            - 删除项目
- * 6. job-status <job-id>    - 查看任务状态
- * 7. prepare-rag [id]       - 准备 RAG 数据（单个或全部项目）
- * 8. export <id-or-url>     - 导出项目为 Markdown 文件
- * 9. export-all             - 导出所有项目
- * 10. export-batch          - 批量导出项目
+ * 4. count                  - 显示数据库中的项目总数
+ * 5. get <id-or-url>        - 查看项目详情
+ * 6. summary <id-or-url>    - 获取项目摘要
+ * 7. delete <id>            - 删除项目
+ * 8. job-status <job-id>    - 查看任务状态
+ * 9. queue-stats            - 显示队列统计信息
+ * 10. failed-jobs           - 列出所有失败的任务
+ * 11. retry-failed          - 重试所有失败的任务
+ * 12. clear-queue           - 清除队列中的所有任务
+ * 13. prepare-rag [id]      - 准备 RAG 数据（单个或全部项目）
+ * 14. export <id-or-url>    - 导出项目为 Markdown 文件
+ * 15. export-all            - 导出所有项目
+ * 16. export-batch          - 批量导出项目
  * 
  * 使用方式：
  * - 开发环境：npm run cli <command> [options]
@@ -120,6 +126,22 @@ program
   });
 
 program
+  .command('count')
+  .description('Display total number of projects in database')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const count = await sdk.countProjects();
+      console.log(`\n📊 Total projects in database: ${count}\n`);
+    } catch (error) {
+      console.error('✗ Failed to count projects:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
   .command('get')
   .description('Get project details by ID or URL')
   .argument('<id-or-url>', 'Project ID or GitHub URL')
@@ -157,6 +179,29 @@ program
   });
 
 program
+  .command('summary')
+  .description('Get project summary by ID or URL')
+  .argument('<id-or-url>', 'Project ID or GitHub URL')
+  .action(async (idOrUrl: string) => {
+    const sdk = createSDK();
+    try {
+      const summary = await sdk.getProjectSummary(idOrUrl);
+
+      if (!summary) {
+        console.log('Project not found or summary not available');
+        return;
+      }
+
+      console.log(summary);
+    } catch (error) {
+      console.error('✗ Failed to get summary:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
   .command('delete')
   .description('Delete a project by ID')
   .argument('<project-id>', 'Project ID')
@@ -184,6 +229,155 @@ program
       console.log(`Job ${jobId}: ${status}`);
     } catch (error) {
       console.error('✗ Failed to get job status:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('queue-stats')
+  .description('Display queue statistics')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const stats = await sdk.getQueueStats();
+      
+      console.log('\n📊 Queue Statistics:\n');
+      console.log('═══════════════════════════════════════');
+      
+      console.log('\n📋 Job Status:');
+      console.log(`  Waiting:          ${stats.waiting.toString().padStart(6)}`);
+      console.log(`  Active:           ${stats.active.toString().padStart(6)}`);
+      console.log(`  Completed:        ${stats.completed.toString().padStart(6)}`);
+      console.log(`  Failed:           ${stats.failed.toString().padStart(6)}`);
+      console.log(`  Delayed:          ${stats.delayed.toString().padStart(6)}`);
+      console.log(`  Paused:           ${stats.paused.toString().padStart(6)}`);
+      console.log(`  Prioritized:      ${stats.prioritized.toString().padStart(6)}`);
+      console.log(`  Waiting Children: ${stats['waiting-children'].toString().padStart(6)}`);
+      console.log('  ─────────────────────────────');
+      console.log(`  Total:            ${stats.total.toString().padStart(6)}`);
+      
+      console.log('\n📈 Performance:');
+      console.log(`  Success Rate:     ${stats.successRate.toFixed(2)}%`);
+      console.log(`  Failure Rate:     ${stats.failureRate.toFixed(2)}%`);
+      
+      console.log('\n💡 Queue Health:');
+      if (stats.failed > stats.completed * 0.1) {
+        console.log('  ⚠️  Warning: High failure rate detected!');
+      } else if (stats.failed === 0 && stats.completed > 0) {
+        console.log('  ✅ Excellent: No failures!');
+      } else {
+        console.log('  ✓  Good: Normal operation');
+      }
+      
+      if (stats.waiting > 100) {
+        console.log('  ⚠️  Warning: Large number of waiting jobs!');
+      }
+      
+      console.log('\n═══════════════════════════════════════\n');
+      
+    } catch (error) {
+      console.error('✗ Failed to get queue stats:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('failed-jobs')
+  .description('List all failed jobs')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const failedJobs = await sdk.getFailedJobs();
+      
+      if (failedJobs.length === 0) {
+        console.log('\n✓ No failed jobs found\n');
+        return;
+      }
+      
+      console.log(`\n❌ Failed Jobs (${failedJobs.length}):\n`);
+      console.log('═══════════════════════════════════════════════════════════════\n');
+      
+      for (const job of failedJobs) {
+        console.log(`Job ID: ${job.jobId}`);
+        console.log(`URL: ${job.githubUrl}`);
+        if (job.failedReason) {
+          console.log(`Reason: ${job.failedReason}`);
+        }
+        console.log(`Attempts: ${job.attemptsMade}`);
+        if (job.failedAt) {
+          console.log(`Failed At: ${job.failedAt.toISOString()}`);
+        }
+        console.log('───────────────────────────────────────────────────────────────');
+      }
+      
+      console.log(`\n💡 Tip: Use 'npm run cli retry-failed' to retry all failed jobs\n`);
+      
+    } catch (error) {
+      console.error('✗ Failed to get failed jobs:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('retry-failed')
+  .description('Retry all failed jobs')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const failedJobs = await sdk.getFailedJobs();
+      
+      if (failedJobs.length === 0) {
+        console.log('\n✓ No failed jobs to retry\n');
+        return;
+      }
+      
+      console.log(`\nFound ${failedJobs.length} failed job(s). Retrying...\n`);
+      
+      const retriedCount = await sdk.retryFailedJobs();
+      
+      console.log(`✓ Successfully retried ${retriedCount} job(s)`);
+      
+      if (retriedCount < failedJobs.length) {
+        console.log(`⚠️  Warning: ${failedJobs.length - retriedCount} job(s) could not be retried`);
+      }
+      
+    } catch (error) {
+      console.error('✗ Failed to retry jobs:', (error as Error).message);
+      process.exit(1);
+    } finally {
+      await sdk.close();
+    }
+  });
+
+program
+  .command('clear-queue')
+  .description('Clear all jobs from the queue')
+  .action(async () => {
+    const sdk = createSDK();
+    try {
+      const stats = await sdk.getQueueStats();
+      const totalJobs = stats.total;
+      
+      if (totalJobs === 0) {
+        console.log('\n✓ Queue is already empty\n');
+        return;
+      }
+      
+      console.log(`\n⚠️  Warning: This will clear ${totalJobs} job(s) from the queue.`);
+      console.log('This includes waiting, active, completed, and failed jobs.\n');
+      
+      const clearedCount = await sdk.clearAllJobs();
+      
+      console.log(`✓ Successfully cleared ${clearedCount} job(s) from the queue\n`);
+      
+    } catch (error) {
+      console.error('✗ Failed to clear queue:', (error as Error).message);
       process.exit(1);
     } finally {
       await sdk.close();

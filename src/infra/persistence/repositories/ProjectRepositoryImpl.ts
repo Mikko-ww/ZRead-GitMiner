@@ -102,6 +102,11 @@ export class ProjectRepositoryImpl implements ProjectRepository {
     this.logger.info('Project deleted', { projectId: id });
   }
 
+  async count(): Promise<number> {
+    const result = this.db.select({ count: projects.id }).from(projects).all();
+    return result.length;
+  }
+
   private mapToEntity(row: any): ProjectOverview {
     return {
       id: row.id,

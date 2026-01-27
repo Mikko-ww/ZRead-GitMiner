@@ -212,7 +212,7 @@ Some projects have better documentation in specific languages:
 
 ### CLI Usage
 
-The CLI provides 8 commands for managing projects:
+The CLI provides 14 commands for managing projects:
 
 #### 1. Ingest a Single Project
 
@@ -322,7 +322,29 @@ Metadata:
 }
 ```
 
-#### 5. Delete a Project
+#### 5. Get Project Summary
+
+Retrieve only the project summary (without full details):
+
+```bash
+npm run cli summary <id-or-url>
+
+# Examples
+npm run cli summary proj_abc123xyz
+npm run cli summary https://github.com/facebook/react
+```
+
+**Output:**
+```
+React is a JavaScript library for building user interfaces. It lets you compose complex UIs from small and isolated pieces of code called "components".
+```
+
+**Note:** If the project doesn't exist or has no summary, it will display:
+```
+Project not found or summary not available
+```
+
+#### 6. Delete a Project
 
 Remove a project and its associated data:
 
@@ -338,7 +360,7 @@ npm run cli delete proj_abc123xyz
 ✓ Project deleted: proj_abc123xyz
 ```
 
-#### 6. Check Job Status
+#### 7. Check Job Status
 
 Monitor the status of a queued job:
 
@@ -355,7 +377,114 @@ npm run cli job-status job_abc123
 - `completed` - Job finished successfully
 - `failed` - Job encountered an error
 
-#### 7. Prepare RAG Artifacts
+#### 8. Display Queue Statistics
+
+View comprehensive statistics about the job queue:
+
+```bash
+npm run cli queue-stats
+```
+
+**Output:**
+```
+📊 Queue Statistics:
+
+═══════════════════════════════════════
+
+📋 Job Status:
+  Waiting:               5
+  Active:                2
+  Completed:           100
+  Failed:                3
+  Delayed:               1
+  Paused:                0
+  Prioritized:           0
+  Waiting Children:      0
+  ─────────────────────────────
+  Total:               111
+
+📈 Performance:
+  Success Rate:     97.09%
+  Failure Rate:      2.91%
+
+💡 Queue Health:
+  ✓  Good: Normal operation
+
+═══════════════════════════════════════
+```
+
+**Use Cases:**
+- Monitor queue health and job processing
+- Check if jobs are being processed
+- Identify bottlenecks (too many waiting jobs)
+- Track success/failure rates
+- Detect issues before they become critical
+
+**Health Indicators:**
+- ✅ **Excellent**: No failures, all jobs completing successfully
+- ✓ **Good**: Normal operation with acceptable failure rate (<10%)
+- ⚠️ **Warning**: High failure rate (>10%) or too many waiting jobs (>100)
+
+#### 9. List Failed Jobs
+
+View all jobs that have failed:
+
+```bash
+npm run cli failed-jobs
+```
+
+**Output:**
+```
+❌ Failed Jobs (3):
+
+═══════════════════════════════════════════════════════════════
+
+Job ID: abc123-1234567890
+URL: https://github.com/user/repo1
+Reason: Timeout after 30000ms
+Attempts: 3
+Failed At: 2024-01-15T10:30:00.000Z
+───────────────────────────────────────────────────────────────
+Job ID: def456-0987654321
+URL: https://github.com/user/repo2
+Reason: Scraping completed but no data was collected
+Attempts: 3
+Failed At: 2024-01-15T11:45:00.000Z
+───────────────────────────────────────────────────────────────
+
+💡 Tip: Use 'npm run cli retry-failed' to retry all failed jobs
+```
+
+**Use Cases:**
+- Identify which projects failed to scrape
+- Understand failure reasons
+- Monitor job retry attempts
+- Troubleshoot scraping issues
+
+#### 10. Retry Failed Jobs
+
+Retry all failed jobs in the queue:
+
+```bash
+npm run cli retry-failed
+```
+
+**Output:**
+```
+Found 3 failed job(s). Retrying...
+
+✓ Successfully retried 3 job(s)
+```
+
+**Use Cases:**
+- Recover from temporary network issues
+- Retry after fixing configuration problems
+- Resume processing after system maintenance
+- Handle transient errors automatically
+
+**Note:** Jobs will be retried with the same configuration. If jobs consistently fail, check the failure reasons with `failed-jobs` command first.
+
+#### 11. Prepare RAG Artifacts
 
 Generate text chunks and prepare for vector embeddings:
 
@@ -373,7 +502,7 @@ Preparing RAG artifacts for project: proj_abc123xyz
 ✓ RAG artifacts prepared
 ```
 
-#### 8. Start Worker Process
+#### 12. Start Worker Process
 
 Run background worker to process queued jobs:
 
@@ -388,7 +517,7 @@ Worker started, processing jobs...
 [INFO] Job completed: job_abc123
 ```
 
-#### 9. Export Project Markdown
+#### 10. Export Project Markdown
 
 Export a single project's markdown to a file:
 
@@ -421,7 +550,7 @@ updated_at: 2024-01-15T10:30:00.000Z
 [Project markdown content...]
 ```
 
-#### 10. Export All Projects
+#### 11. Export All Projects
 
 Export all projects to a directory:
 
@@ -442,7 +571,7 @@ Exporting all projects to: ./exports
   - Failed: 0
 ```
 
-#### 11. Export Multiple Projects
+#### 12. Export Multiple Projects
 
 Export specific projects in batch:
 

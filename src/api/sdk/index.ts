@@ -37,6 +37,7 @@ import type { Container } from '../../composition/container.js';
 import type { ProjectOverview } from '../../core/entities/ProjectOverview.js';
 import type { JobStatus } from '../../core/entities/ScrapingJob.js';
 import type { ListOptions } from '../../core/ports/RepositoryPort.js';
+import type { QueueStats, FailedJobInfo } from '../../core/ports/QueuePort.js';
 import type { VectorSearchResult } from '../../core/ports/VectorIndexPort.js';
 import type { ExportResult } from '../../core/usecases/ExportProjectMarkdown.js';
 
@@ -104,6 +105,59 @@ export class ZReadGitMinerSDK {
   }
 
   /**
+   * 获取队列统计信息
+   * 
+   * @returns 队列统计数据
+   * 
+   * @example
+   * const stats = await sdk.getQueueStats();
+   * console.log(`Total jobs: ${stats.total}`);
+   * console.log(`Success rate: ${stats.successRate}%`);
+   */
+  async getQueueStats(): Promise<QueueStats> {
+    return await this.container.queue.getQueueStats();
+  }
+
+  /**
+   * 获取所有失败的任务
+   * 
+   * @returns 失败任务列表
+   * 
+   * @example
+   * const failedJobs = await sdk.getFailedJobs();
+   * console.log(`Found ${failedJobs.length} failed jobs`);
+   */
+  async getFailedJobs(): Promise<FailedJobInfo[]> {
+    return await this.container.queue.getFailedJobs();
+  }
+
+  /**
+   * 重试所有失败的任务
+   * 
+   * @returns 重试的任务数量
+   * 
+   * @example
+   * const retriedCount = await sdk.retryFailedJobs();
+   * console.log(`Retried ${retriedCount} jobs`);
+   */
+  async retryFailedJobs(): Promise<number> {
+    return await this.container.queue.retryFailedJobs();
+  }
+
+  /**
+   * 清除所有任务
+   * 
+   * @returns 清除的任务数量
+   * 
+   * @example
+   * const clearedCount = await sdk.clearAllJobs();
+   * console.log(`Cleared ${clearedCount} jobs`);
+   */
+  async clearAllJobs(): Promise<number> {
+    return await this.container.queue.clearAllJobs();
+  }
+
+  /**
    * 根据 ID 获取项目
    * 
    * @param projectId - 项目 ID
@@ -124,6 +178,23 @@ export class ZReadGitMinerSDK {
   }
 
   /**
+   * 根据 ID 或 URL 获取项目的 summary
+   * 
+   * @param idOrUrl - 项目 ID 或 GitHub URL
+   * @returns summary 字符串，不存在时返回 null
+   * 
+   * @example
+   * const summary = await sdk.getProjectSummary('https://github.com/facebook/react');
+   */
+  async getProjectSummary(idOrUrl: string): Promise<string | null> {
+    const project = idOrUrl.startsWith('http')
+      ? await this.container.projectRepository.findByGithubUrl(idOrUrl)
+      : await this.container.projectRepository.findById(idOrUrl);
+    
+    return project?.summary || null;
+  }
+
+  /**
    * 列出所有项目
    * 
    * @param options - 查询选项（分页、排序等）
@@ -134,6 +205,19 @@ export class ZReadGitMinerSDK {
    */
   async listProjects(options: ListOptions = {}): Promise<ProjectOverview[]> {
     return await this.container.projectRepository.list(options);
+  }
+
+  /**
+   * 获取项目总数
+   * 
+   * @returns 项目总数
+   * 
+   * @example
+   * const count = await sdk.countProjects();
+   * console.log(`Total projects: ${count}`);
+   */
+  async countProjects(): Promise<number> {
+    return await this.container.projectRepository.count();
   }
 
   /**

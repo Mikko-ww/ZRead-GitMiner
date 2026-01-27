@@ -212,7 +212,7 @@ npm run cli ingest https://github.com/ant-design/ant-design
 
 ### CLI 使用
 
-CLI 提供 8 个命令来管理项目：
+CLI 提供 14 个命令来管理项目：
 
 #### 1. 抓取单个项目
 
@@ -323,7 +323,29 @@ Metadata:
 }
 ```
 
-#### 5. 删除项目
+#### 5. 获取项目摘要
+
+仅获取项目的摘要信息（不显示完整详情）：
+
+```bash
+npm run cli summary <id-or-url>
+
+# 示例
+npm run cli summary proj_abc123xyz
+npm run cli summary https://github.com/facebook/react
+```
+
+**输出：**
+```
+React is a JavaScript library for building user interfaces. It lets you compose complex UIs from small and isolated pieces of code called "components".
+```
+
+**注意：** 如果项目不存在或没有摘要，将显示：
+```
+Project not found or summary not available
+```
+
+#### 6. 删除项目
 
 删除项目及其关联数据：
 
@@ -339,7 +361,7 @@ npm run cli delete proj_abc123xyz
 ✓ Project deleted: proj_abc123xyz
 ```
 
-#### 6. 检查作业状态
+#### 7. 检查作业状态
 
 监控排队作业的状态：
 
@@ -356,7 +378,114 @@ npm run cli job-status job_abc123
 - `completed` - 作业成功完成
 - `failed` - 作业遇到错误
 
-#### 7. 准备 RAG 工件
+#### 8. 显示队列统计信息
+
+查看任务队列的综合统计信息：
+
+```bash
+npm run cli queue-stats
+```
+
+**输出：**
+```
+📊 Queue Statistics:
+
+═══════════════════════════════════════
+
+📋 Job Status:
+  Waiting:               5
+  Active:                2
+  Completed:           100
+  Failed:                3
+  Delayed:               1
+  Paused:                0
+  Prioritized:           0
+  Waiting Children:      0
+  ─────────────────────────────
+  Total:               111
+
+📈 Performance:
+  Success Rate:     97.09%
+  Failure Rate:      2.91%
+
+💡 Queue Health:
+  ✓  Good: Normal operation
+
+═══════════════════════════════════════
+```
+
+**使用场景：**
+- 监控队列健康状况和任务处理情况
+- 检查任务是否正在被处理
+- 识别瓶颈（等待任务过多）
+- 跟踪成功率和失败率
+- 在问题变严重之前及时发现
+
+**健康指标：**
+- ✅ **优秀**：无失败，所有任务成功完成
+- ✓ **良好**：正常运行，失败率可接受（<10%）
+- ⚠️ **警告**：失败率过高（>10%）或等待任务过多（>100）
+
+#### 9. 列出失败的作业
+
+查看所有失败的作业：
+
+```bash
+npm run cli failed-jobs
+```
+
+**输出：**
+```
+❌ Failed Jobs (3):
+
+═══════════════════════════════════════════════════════════════
+
+Job ID: abc123-1234567890
+URL: https://github.com/user/repo1
+Reason: Timeout after 30000ms
+Attempts: 3
+Failed At: 2024-01-15T10:30:00.000Z
+───────────────────────────────────────────────────────────────
+Job ID: def456-0987654321
+URL: https://github.com/user/repo2
+Reason: Scraping completed but no data was collected
+Attempts: 3
+Failed At: 2024-01-15T11:45:00.000Z
+───────────────────────────────────────────────────────────────
+
+💡 Tip: Use 'npm run cli retry-failed' to retry all failed jobs
+```
+
+**使用场景：**
+- 识别哪些项目抓取失败
+- 了解失败原因
+- 监控作业重试次数
+- 排查抓取问题
+
+#### 10. 重试失败的作业
+
+重试队列中所有失败的作业：
+
+```bash
+npm run cli retry-failed
+```
+
+**输出：**
+```
+Found 3 failed job(s). Retrying...
+
+✓ Successfully retried 3 job(s)
+```
+
+**使用场景：**
+- 从临时网络问题中恢复
+- 修复配置问题后重试
+- 系统维护后恢复处理
+- 自动处理瞬态错误
+
+**注意：** 作业将使用相同的配置重试。如果作业持续失败，请先使用 `failed-jobs` 命令检查失败原因。
+
+#### 11. 准备 RAG 工件
 
 生成文本块并准备向量嵌入：
 
@@ -374,7 +503,7 @@ Preparing RAG artifacts for project: proj_abc123xyz
 ✓ RAG artifacts prepared
 ```
 
-#### 8. 启动 Worker 进程
+#### 12. 启动 Worker 进程
 
 运行后台 worker 处理排队的作业：
 
@@ -389,7 +518,7 @@ Worker started, processing jobs...
 [INFO] Job completed: job_abc123
 ```
 
-#### 9. 导出项目 Markdown
+#### 13. 导出项目 Markdown
 
 将单个项目的 markdown 导出到文件：
 
@@ -422,7 +551,7 @@ updated_at: 2024-01-15T10:30:00.000Z
 [项目 markdown 内容...]
 ```
 
-#### 10. 导出所有项目
+#### 11. 导出所有项目
 
 将所有项目导出到目录：
 
@@ -443,7 +572,7 @@ Exporting all projects to: ./exports
   - Failed: 0
 ```
 
-#### 11. 批量导出多个项目
+#### 12. 批量导出多个项目
 
 批量导出指定项目：
 

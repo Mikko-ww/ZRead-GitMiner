@@ -18,7 +18,7 @@
 
 import { Queue, QueueEvents } from 'bullmq';
 import { createHash } from 'crypto';
-import type { QueuePort } from '../../../core/ports/QueuePort.js';
+import type { QueuePort, QueueStats, FailedJobInfo } from '../../../core/ports/QueuePort.js';
 import { JobStatus } from '../../../core/entities/ScrapingJob.js';
 import type { Config } from '../../../config/index.js';
 import type { Logger } from '../../logging/logger.js';
@@ -53,8 +53,8 @@ export class BullMQAdapter implements QueuePort {
           delay: 5000,
         },
         removeOnComplete: {
-          count: 100,
-          age: 24 * 3600,
+          count: 1000,
+          age: 7 * 24 * 3600,
         },
         removeOnFail: {
           count: 1000,
@@ -144,6 +144,92 @@ export class BullMQAdapter implements QueuePort {
     await job.remove();
 
     this.logger.info('Job cancelled', { jobId });
+  }
+
+  async getQueueStats(): Promise<QueueStats> {
+    const counts = await this.queue.getJobCounts();
+    
+    const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+    
+    const completed = counts.completed || 0;
+    const failed = counts.failed || 0;
+    const processed = completed + failed;
+    
+    const successRate = processed > 0 ? (completed / processed) * 100 : 0;
+    const failureRate = processed > 0 ? (failed / processed) * 100 : 0;
+    
+    const stats: QueueStats = {
+      waiting: counts.waiting || 0,
+      paused: counts.paused || 0,
+      active: counts.active || 0,
+      completed,
+      failed,
+      delayed: counts.delayed || 0,
+      prioritized: counts.prioritized || 0,
+      'waiting-children': counts['waiting-children'] || 0,
+      total,
+      successRate: Math.round(successRate * 100) / 100,
+      failureRate: Math.round(failureRate * 100) / 100,
+    };
+    
+    this.logger.info('Queue stats retrieved', stats);
+    
+    return stats;
+  }
+
+  async getFailedJobs(): Promise<FailedJobInfo[]> {
+    const failedJobs = await this.queue.getFailed(0, -1);
+    
+    const failedJobInfos: FailedJobInfo[] = failedJobs.map((job) => {
+      const info: FailedJobInfo = {
+        jobId: job.id || 'unknown',
+        githubUrl: job.data.githubUrl,
+        failedReason: job.failedReason,
+        attemptsMade: job.attemptsMade,
+      };
+      
+      if (job.finishedOn) {
+        info.failedAt = new Date(job.finishedOn);
+      }
+      
+      return info;
+    });
+    
+    this.logger.info('Failed jobs retrieved', { count: failedJobInfos.length });
+    
+    return failedJobInfos;
+  }
+
+  async retryFailedJobs(): Promise<number> {
+    const failedJobs = await this.queue.getFailed(0, -1);
+    
+    let retriedCount = 0;
+    
+    for (const job of failedJobs) {
+      try {
+        await job.retry();
+        retriedCount++;
+      } catch (error) {
+        this.logger.error('Failed to retry job', error as Error, { jobId: job.id || 'unknown' });
+      }
+    }
+    
+    this.logger.info('Failed jobs retried', { retriedCount, totalFailed: failedJobs.length });
+    
+    return retriedCount;
+  }
+
+  async clearAllJobs(): Promise<number> {
+    const counts = await this.queue.getJobCounts();
+    const totalBefore = Object.values(counts).reduce((sum, count) => sum + count, 0);
+    
+    await this.queue.drain();
+    await this.queue.clean(0, 0, 'completed');
+    await this.queue.clean(0, 0, 'failed');
+    
+    this.logger.info('All jobs cleared', { clearedCount: totalBefore });
+    
+    return totalBefore;
   }
 
   async close(): Promise<void> {
